@@ -1,0 +1,6 @@
+{
+  "name": "MusicMax - The Home of OPM",
+  "description": "A new home for Filipino music. Discover rising artists, unforgettable live experiences, and everything happening in OPM.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
