@@ -14,6 +14,7 @@ interface NavbarProps {
   headerLogoRef: React.RefObject<HTMLImageElement | null>;
   onNavigate: (sectionId: string) => void;
   onOpenSubscribe?: () => void;
+  isHeaderButtonsVisible?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -22,6 +23,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   headerLogoRef,
   onNavigate,
   onOpenSubscribe,
+  isHeaderButtonsVisible = false,
 }) => {
   const [showContactModal, setShowContactModal] = useState(false);
   const [contactSubmitted, setContactSubmitted] = useState(false);
@@ -59,12 +61,15 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navLinks = [
-    { id: 'hero', label: 'HOME', index: 0 },
-    { id: 'card-swap-page', label: 'TOP ARTIST', index: 1 },
-    { id: 'mini-games', label: 'MINI GAMES', index: 2 },
-    { id: 'ph-map', label: 'DIRECTORY', index: 3 },
+  const navItems = [
+    { id: 'hero', label: 'HOME', index: 0, isLink: true },
+    { id: 'card-swap-page', label: 'TOP ARTIST', index: 1, isLink: true },
+    { id: 'mini-games', label: 'MINI GAMES', index: 2, isLink: true },
+    { id: 'ph-map', label: 'DIRECTORY', index: 3, isLink: true },
+    { id: 'contact', label: 'CONTACT US', index: -1, isLink: false },
   ];
+
+  const showNavButtons = activeIndex > 0 || isHeaderButtonsVisible;
 
   return (
     <>
@@ -89,35 +94,51 @@ export const Navbar: React.FC<NavbarProps> = ({
           />
         </div>
 
-        {/* Header Nav Items */}
+        {/* Header Nav Items - Each button has its own fade-in transition */}
         <nav className="flex items-center gap-3 sm:gap-6 md:gap-8">
-          {navLinks.map((link) => {
-            const isActive = activeIndex === link.index;
+          {navItems.map((item, idx) => {
+            const isActive = activeIndex === item.index;
+            const transitionDelay = showNavButtons && activeIndex === 0 ? `${idx * 110}ms` : '0ms';
+
+            if (!item.isLink) {
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setShowContactModal(true)}
+                  style={{ transitionDelay }}
+                  className={`px-2.5 py-1 text-xs sm:text-sm font-[400] tracking-wider uppercase text-white/80 hover:text-white hover:scale-105 transition-all duration-700 ease-out cursor-pointer ${
+                    showNavButtons
+                      ? 'opacity-100 translate-y-0 pointer-events-auto'
+                      : 'opacity-0 -translate-y-3 pointer-events-none'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            }
+
             return (
               <button
-                key={link.id}
-                onClick={() => onNavigate(link.id)}
-                className={`relative px-2.5 py-1 text-xs sm:text-sm font-[400] tracking-wider uppercase transition-all duration-300 cursor-pointer ${
+                key={item.id}
+                onClick={() => onNavigate(item.id)}
+                style={{ transitionDelay }}
+                className={`relative px-2.5 py-1 text-xs sm:text-sm font-[400] tracking-wider uppercase transition-all duration-700 ease-out cursor-pointer ${
+                  showNavButtons
+                    ? 'opacity-100 translate-y-0 pointer-events-auto'
+                    : 'opacity-0 -translate-y-3 pointer-events-none'
+                } ${
                   isActive
                     ? 'text-orange-500 drop-shadow-[0_0_12px_rgba(249,115,22,0.6)] scale-105 font-[500]'
                     : 'text-white/80 hover:text-white hover:scale-105'
                 }`}
               >
-                {link.label}
+                {item.label}
                 {isActive && (
                   <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4/5 h-[2px] bg-gradient-to-r from-amber-400 to-orange-500 rounded-full shadow-[0_0_8px_rgba(249,115,22,0.9)]" />
                 )}
               </button>
             );
           })}
-
-          {/* Contact Us Action Item */}
-          <button
-            onClick={() => setShowContactModal(true)}
-            className="px-2.5 py-1 text-xs sm:text-sm font-[400] tracking-wider uppercase text-white/80 hover:text-white transition-all duration-300 cursor-pointer"
-          >
-            CONTACT US
-          </button>
         </nav>
       </header>
 

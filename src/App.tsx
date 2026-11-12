@@ -19,13 +19,27 @@ export default function App() {
   // Subscribe modal control state
   const [showSubscribeModal, setShowSubscribeModal] = useState(false);
 
-  // Intro splash overlay state (centered pure logo for 3s, then ultra-smooth transition to top-left)
   const [showIntroOverlay, setShowIntroOverlay] = useState(true);
   const [isIntroComplete, setIsIntroComplete] = useState(false);
   const [isSentenceOneComplete, setIsSentenceOneComplete] = useState(false);
+  const [isSentenceTwoComplete, setIsSentenceTwoComplete] = useState(false);
   const headerLogoRef = useRef<HTMLImageElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const introLogoRef = useRef<HTMLImageElement>(null);
+
+  const handleSentenceTwoComplete = useCallback(() => {
+    setIsSentenceTwoComplete(true);
+  }, []);
+
+  // Safety timer to guarantee second sentence completion signal after sentence one unfolds
+  useEffect(() => {
+    if (isSentenceOneComplete && !isSentenceTwoComplete) {
+      const timer = setTimeout(() => {
+        setIsSentenceTwoComplete(true);
+      }, 1800);
+      return () => clearTimeout(timer);
+    }
+  }, [isSentenceOneComplete, isSentenceTwoComplete]);
 
   useEffect(() => {
     // 3-second timer before initiating smooth glide transition to upper-left header logo
@@ -147,6 +161,7 @@ export default function App() {
       <Navbar 
         activeIndex={activeIndex} 
         isIntroComplete={isIntroComplete}
+        isHeaderButtonsVisible={isSentenceTwoComplete}
         headerLogoRef={headerLogoRef}
         onNavigate={(id) => scrollToSection(id)} 
       />
@@ -196,6 +211,7 @@ export default function App() {
                   color="#ffffff"
                   trigger="mount"
                   enabled={isSentenceOneComplete}
+                  onComplete={handleSentenceTwoComplete}
                   className="mt-1 font-display text-white uppercase drop-shadow-[0_10px_30px_rgba(0,0,0,0.8)]"
                 />
               </h1>
@@ -237,16 +253,16 @@ export default function App() {
           </section>
 
           {/* Section 2: Interactive OPM Mini Games Page */}
-          <section id="mini-games" className="min-h-screen w-full relative bg-transparent border-t border-white/10">
+          <section id="mini-games" className="min-h-screen w-full max-w-full relative bg-transparent border-t border-white/10 overflow-x-hidden">
             <MiniGamesPage 
-              isActivePage={true}
+              isActivePage={activeIndex === 2}
               onGoToNext={() => scrollToSection('ph-map')} 
               onGoToPrev={() => scrollToSection('card-swap-page')} 
             />
           </section>
 
           {/* Section 3: Interactive Philippine Music Scene Map */}
-          <section id="ph-map" className="min-h-screen h-screen min-h-[680px] w-full relative bg-transparent border-t border-white/10">
+          <section id="ph-map" className="min-h-screen h-screen min-h-[680px] w-full max-w-full relative bg-transparent border-t border-white/10 overflow-x-hidden">
             <PhilippineMapPage isEmbedded={true} onBackToHome={() => scrollToSection('hero')} />
           </section>
       </main>

@@ -37,6 +37,7 @@ export interface FoldTextProps {
   delay?: number;
   className?: string;
   style?: CSSProperties;
+  onComplete?: () => void;
 }
 
 type HingeConfig = {
@@ -141,9 +142,13 @@ export const FoldText = ({
   enabled = true,
   delay = 0,
   className = '',
-  style = {}
+  style = {},
+  onComplete
 }: FoldTextProps) => {
   const rootRef = useRef<HTMLSpanElement | null>(null);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const hasFinishedRef = useRef(false);
   const safeHinge: Hinge = HINGES[hinge] ? hinge : 'top';
   const hingeConfig = HINGES[safeHinge];
   const safeStyle: FoldStyle = FOLD_STYLES.includes(foldStyle) ? foldStyle : 'paper';
@@ -223,8 +228,19 @@ export const FoldText = ({
     if (!elements.length) return undefined;
 
     if (!enabled) {
+      if (!hasFinishedRef.current) {
+        elements.forEach(element => {
+          element.style.opacity = '0';
+        });
+      }
+      return undefined;
+    }
+
+    if (hasFinishedRef.current && trigger !== 'loop') {
       elements.forEach(element => {
-        element.style.opacity = '0';
+        element.style.opacity = '1';
+        element.style.transform = 'none';
+        element.style.setProperty('--fold-crease', '0');
       });
       return undefined;
     }
@@ -296,7 +312,22 @@ export const FoldText = ({
 
     const play = (loop: boolean) => {
       timeline?.kill();
-      timeline = gsap.timeline({ onUpdate: render, ...(loop ? { repeat: -1, repeatDelay: 0.35 } : {}), delay });
+      timeline = gsap.timeline({
+        onUpdate: render,
+        ...(loop ? { repeat: -1, repeatDelay: 0.35 } : {}),
+        delay,
+        onComplete: () => {
+          if (!loop) {
+            hasFinishedRef.current = true;
+            elements.forEach(element => {
+              element.style.opacity = '1';
+              element.style.transform = 'none';
+              element.style.setProperty('--fold-crease', '0');
+            });
+            onCompleteRef.current?.();
+          }
+        }
+      });
       timeline.fromTo(pieces, { t: 0, f: 0 }, { t: 1, duration: unfoldDuration, ease: 'none', stagger: staggerVars });
       if (loop) {
         timeline.to(
@@ -412,8 +443,10 @@ export const FoldText = ({
       document.documentElement.removeEventListener('pointerleave', handleLeave);
       gsap.ticker.remove(relax);
       scrollTrigger?.kill();
-      timeline?.kill();
-      gsap.killTweensOf(pieces);
+      if (!hasFinishedRef.current || trigger === 'loop') {
+        timeline?.kill();
+        gsap.killTweensOf(pieces);
+      }
     };
   }, [
     segments,

@@ -1,553 +1,1342 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { RotateCcw, Award, CheckCircle2, XCircle, ArrowRight, Flame } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
 import bgVideo from '../assets/images/public/Image Crop with Black Footer.mp4';
-
-interface Question {
-  id: number;
-  question: string;
-  options: string[];
-  correctAnswer: number; // Index 0-3
-  explanation: string;
-}
-
-interface DifficultyData {
-  id: 'easy' | 'medium' | 'hard';
-  name: string;
-  label: string;
-  description: string;
-  color: string;
-  badgeBg: string;
-  borderGlow: string;
-  questions: Question[];
-}
-
-const QUIZ_DATA: Record<'easy' | 'medium' | 'hard', DifficultyData> = {
-  easy: {
-    id: 'easy',
-    name: 'EASY',
-    label: 'OPM Classics & Pop Hits',
-    description: 'Perfect for casual listeners! Test your knowledge on chart-topping hits and popular bands.',
-    color: 'from-emerald-500 to-teal-400',
-    badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-    borderGlow: 'hover:border-emerald-400 hover:shadow-[0_0_25px_rgba(16,185,129,0.3)]',
-    questions: [
-      {
-        id: 1,
-        question: 'Which iconic 90s OPM band released the legendary hit "Ang Huling El Bimbo"?',
-        options: ['Parokya ni Edgar', 'Eraserheads', 'Rivermaya', 'Sponge Cola'],
-        correctAnswer: 1,
-        explanation: '"Ang Huling El Bimbo" was released by Eraserheads in 1995 on their landmark album Cutterpillow.'
-      },
-      {
-        id: 2,
-        question: 'What is the official fandom name of the P-Pop kings SB19?',
-        options: ['A\'TIN', 'Bloom', 'Army', 'Blink'],
-        correctAnswer: 0,
-        explanation: 'SB19 fans are known as A\'TIN, signifying that "19" won\'t exist without "18" (A\'TIN).'
-      },
-      {
-        id: 3,
-        question: 'Which 2024 viral summer anthem was released by the P-Pop group BINI?',
-        options: ['Pantropiko', 'Tala', 'Raining in Manila', 'Pasilyo'],
-        correctAnswer: 0,
-        explanation: '"Pantropiko" became a massive viral summer hit for BINI across Asia and worldwide.'
-      },
-      {
-        id: 4,
-        question: '"Raining in Manila" is a viral hit track by which Filipino indie band?',
-        options: ['Lola Amour', 'Ben&Ben', 'SunKissed Lola', 'Dilaw'],
-        correctAnswer: 0,
-        explanation: 'Lola Amour released "Raining in Manila" in 2023, capturing nationwide praise.'
-      },
-      {
-        id: 5,
-        question: 'Which indie folk-pop band composed the beloved wedding anthem "Pasilyo"?',
-        options: ['SunKissed Lola', 'Cup of Joe', 'Munimuni', 'Over October'],
-        correctAnswer: 0,
-        explanation: '"Pasilyo" was released by Olongapo-based band SunKissed Lola in 2022.'
-      }
-    ]
-  },
-  medium: {
-    id: 'medium',
-    name: 'MEDIUM',
-    label: 'Indie Beats & Album Lore',
-    description: 'For true OPM fans! Deep dive into indie favorites, album release lore, and songwriting.',
-    color: 'from-amber-500 to-orange-400',
-    badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-    borderGlow: 'hover:border-amber-400 hover:shadow-[0_0_25px_rgba(245,158,11,0.3)]',
-    questions: [
-      {
-        id: 1,
-        question: 'Which indie band pioneered "Maka-buhay" soul music with tracks like "Sa Hindi Pag-Alala"?',
-        options: ['Munimuni', 'Autotelic', 'Sud', 'Ransom Collective'],
-        correctAnswer: 0,
-        explanation: 'Munimuni coined the genre term "Maka-buhay" music for their melancholic folk songs.'
-      },
-      {
-        id: 2,
-        question: 'In what year was Eraserheads\' highest-selling album "Cutterpillow" officially released?',
-        options: ['1993', '1995', '1997', '1999'],
-        correctAnswer: 1,
-        explanation: 'Cutterpillow was released in 1995 and remains one of the highest-selling OPM albums of all time.'
-      },
-      {
-        id: 3,
-        question: 'Maki\'s breakout emotional track "Dilaw" symbolizes what feeling in its lyrics?',
-        options: ['Warmth & safe love', 'Deep jealousy', 'Heartbreak grief', 'Nostalgic anger'],
-        correctAnswer: 0,
-        explanation: '"Dilaw" uses the color yellow to represent someone who brings warmth, safety, and joy to your life.'
-      },
-      {
-        id: 4,
-        question: 'Which OPM anthem by Freddie Aguilar has been translated into over 20 international languages?',
-        options: ['Anak', 'Magdalena', 'Ipagpatawad Mo', 'Bayan Ko'],
-        correctAnswer: 0,
-        explanation: '"Anak" (1978) achieved global acclaim and was recorded in over 20 languages worldwide.'
-      },
-      {
-        id: 5,
-        question: 'Before launching his solo career, Bamboo Mañalac was the frontman for which iconic 90s band?',
-        options: ['Rivermaya', 'Wolfgang', 'Siakol', 'Razorback'],
-        correctAnswer: 0,
-        explanation: 'Bamboo Mañalac served as lead vocalist for Rivermaya from 1994 until 1998.'
-      }
-    ]
-  },
-  hard: {
-    id: 'hard',
-    name: 'HARD',
-    label: 'OPM History & Deep Cuts',
-    description: 'The ultimate test! Master 70s Manila Sound, regional rock classics, and underground vinyl history.',
-    color: 'from-rose-500 to-red-400',
-    badgeBg: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
-    borderGlow: 'hover:border-rose-400 hover:shadow-[0_0_25px_rgba(244,63,94,0.3)]',
-    questions: [
-      {
-        id: 1,
-        question: 'Which legendary 1970s band popularized the "Manila Sound" with the timeless track "Manila"?',
-        options: ['Hotdog', 'VST & Company', 'Boyfriends', 'Cinderella'],
-        correctAnswer: 0,
-        explanation: 'Hotdog (formed by Dennis & Rene Garcia) pioneered the Manila Sound fusion in 1974.'
-      },
-      {
-        id: 2,
-        question: 'Which Cebuano Bisrock pioneer band became famous for the anthem "Alumnos"?',
-        options: ['Missing Filemon', 'Junior Kilat', 'Franco', 'Phobos'],
-        correctAnswer: 0,
-        explanation: 'Missing Filemon is celebrated as a major catalyst of the Visayan Bisrock revolution.'
-      },
-      {
-        id: 3,
-        question: 'The famous protest song "Tatsulok", covered by Bamboo, was originally composed by which 80s folk group?',
-        options: ['Buklod', 'Asin', 'Banyuhay', 'Patatag'],
-        correctAnswer: 0,
-        explanation: '"Tatsulok" was written by Rom Dongeto and recorded by the activist folk group Buklod in 1991.'
-      },
-      {
-        id: 4,
-        question: 'In what legendary Quezon City venue did early 90s alternative bands like Eraserheads first gig?',
-        options: ['Club Dredd', 'Mayric\'s', '70s Bistro', 'Freedom Bar'],
-        correctAnswer: 0,
-        explanation: 'Club Dredd in QC was the incubator for 90s OPM alternative rock legends.'
-      },
-      {
-        id: 5,
-        question: 'Which 1970s rock group recorded the groundbreaking Pinoy Rock album "Himig Natin"?',
-        options: ['Juan de la Cruz Band', 'Sampaguita', 'Maria Kafra', 'Klingons'],
-        correctAnswer: 0,
-        explanation: 'Juan de la Cruz Band (featuring Joey "Pepe" Smith) released "Himig Natin" in 1973, birthing Pinoy Rock.'
-      }
-    ]
-  }
-};
+import { CIAO_CARDS } from './ciaoCardData';
+import { FoldText } from './FoldText';
+import { OPM_QUIZ_DATA } from './opmQuizData';
+import confetti from 'canvas-confetti';
+import { playCorrectSound, playIncorrectSound } from '../utils/quizAudio';
+import './ciaoBox.css';
 
 interface MiniGamesPageProps {
-  isActivePage: boolean;
+  isActivePage?: boolean;
   onGoToNext?: () => void;
   onGoToPrev?: () => void;
 }
 
-export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
-  isActivePage,
-  onGoToNext,
-  onGoToPrev,
-}) => {
-  // Phase state: 'intro' -> 'categories' -> 'playing' -> 'results'
-  const [phase, setPhase] = useState<'intro' | 'categories' | 'playing' | 'results'>('intro');
-  const [showTitleText, setShowTitleText] = useState(false);
-  const [showSubText, setShowSubText] = useState(false);
-  const [showCategoryButtons, setShowCategoryButtons] = useState(false);
+const getOrdinal = (n: number) => {
+  const suffixes = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return n + (suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0]);
+};
 
-  // Selected Quiz game state
-  const [selectedDifficulty, setSelectedDifficulty] = useState<'easy' | 'medium' | 'hard'>('easy');
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [isAnswered, setIsAnswered] = useState(false);
-  const [score, setScore] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(15);
+export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = false }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const [sequencePhase, setSequencePhase] = useState<'idle' | 'centered' | 'top'>('idle');
+  
+  // Quiz Overlay States: 'closed' | 'zoomed' | 'scattered'
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [overlayStage, setOverlayStage] = useState<'closed' | 'zoomed' | 'scattered'>('closed');
+  const [flippedCards, setFlippedCards] = useState<Record<number, boolean>>({});
+  const [userAnswers, setUserAnswers] = useState<Record<number, 'A' | 'B' | 'C' | 'TIMEOUT'>>({});
+  const [reminderCardIndex, setReminderCardIndex] = useState<number | null>(null);
 
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const hasPlayedVideoRef = useRef(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  // 5-Second Countdown Timer States
+  const [timeLeft, setTimeLeft] = useState<number>(5);
+  const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const userAnswersRef = useRef<Record<number, 'A' | 'B' | 'C' | 'TIMEOUT'>>({});
 
-  // Trigger smooth staggered entrance transition when active page is shown
-  useEffect(() => {
-    if (isActivePage) {
-      setPhase('intro');
-      setShowTitleText(false);
-      setShowSubText(false);
-      setShowCategoryButtons(false);
+  // Security & Copy Protection States
+  const [securityAlertMsg, setSecurityAlertMsg] = useState<string | null>(null);
 
-      // Ensure video plays strictly once upon initial page entry
-      if (videoRef.current && !hasPlayedVideoRef.current) {
-        hasPlayedVideoRef.current = true;
-        videoRef.current.currentTime = 0;
-        videoRef.current.play().catch(() => {});
+  const containerRef = useRef<HTMLDivElement>(null);
+  const animTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const sequenceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const scatterTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const reminderTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const securityAlertTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const fireworksIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const flipTimersRef = useRef<NodeJS.Timeout[]>([]);
+
+  // Fireworks & Confetti Celebration Animation
+  const triggerFireworksCelebration = () => {
+    if (fireworksIntervalRef.current) clearInterval(fireworksIntervalRef.current);
+
+    const duration = 3200;
+    const animationEnd = Date.now() + duration;
+    const defaults = { startVelocity: 35, spread: 360, ticks: 70, zIndex: 120 };
+
+    const randomInRange = (min: number, max: number) => Math.random() * (max - min) + min;
+
+    // Initial dual corner cannons
+    confetti({
+      particleCount: 65,
+      spread: 75,
+      angle: 60,
+      origin: { x: 0.1, y: 0.8 },
+      colors: ['#ffd700', '#ff6b00', '#ff1744', '#00e5ff', '#ffeb3b', '#e040fb'],
+      zIndex: 120,
+    });
+    confetti({
+      particleCount: 65,
+      spread: 75,
+      angle: 120,
+      origin: { x: 0.9, y: 0.8 },
+      colors: ['#ffd700', '#ff6b00', '#ff1744', '#00e5ff', '#ffeb3b', '#e040fb'],
+      zIndex: 120,
+    });
+
+    fireworksIntervalRef.current = setInterval(() => {
+      const timeLeft = animationEnd - Date.now();
+
+      if (timeLeft <= 0) {
+        if (fireworksIntervalRef.current) clearInterval(fireworksIntervalRef.current);
+        return;
       }
 
-      // Step 1: Reveal Title text after 300ms
-      const titleTimer = setTimeout(() => {
-        setShowTitleText(true);
-      }, 300);
+      const particleCount = Math.floor(35 * (timeLeft / duration)) + 15;
 
-      // Step 2: Reveal Sub text after 1000ms
-      const subTimer = setTimeout(() => {
-        setShowSubText(true);
-      }, 1000);
+      // Realistic firework bursts from random positions
+      confetti({
+        ...defaults,
+        particleCount,
+        origin: { x: randomInRange(0.15, 0.45), y: randomInRange(0.15, 0.5) },
+        colors: ['#ffd700', '#ff9100', '#ff3d00', '#00e676', '#e040fb', '#00b0ff'],
+      });
+      confetti({
+        ...defaults,
+        particleCount,
+        origin: { x: randomInRange(0.55, 0.85), y: randomInRange(0.15, 0.5) },
+        colors: ['#ffd700', '#ffab00', '#ff1744', '#76ff03', '#d500f9', '#18ffff'],
+      });
+    }, 320);
+  };
 
-      // Step 3: Automatically transition to Category selection buttons after 2500ms
-      const categoryTimer = setTimeout(() => {
-        setShowCategoryButtons(true);
-        setPhase('categories');
-      }, 2600);
+  const triggerSecurityAlert = (msg: string) => {
+    setSecurityAlertMsg(msg);
+    if (securityAlertTimerRef.current) clearTimeout(securityAlertTimerRef.current);
+    securityAlertTimerRef.current = setTimeout(() => {
+      setSecurityAlertMsg(null);
+    }, 2500);
+  };
 
-      return () => {
-        clearTimeout(titleTimer);
-        clearTimeout(subTimer);
-        clearTimeout(categoryTimer);
-      };
-    }
-  }, [isActivePage]);
-
-  // Quiz timer count down when playing
+  // Security Effect: Block right-click, text selection, copy shortcuts, and PrintScreen
   useEffect(() => {
-    if (phase === 'playing' && !isAnswered && timeLeft > 0) {
-      timerRef.current = setTimeout(() => {
-        setTimeLeft((prev) => prev - 1);
-      }, 1000);
-    } else if (phase === 'playing' && !isAnswered && timeLeft === 0) {
-      // Time expired for current question
-      handleOptionSelect(-1);
-    }
+    if (overlayStage === 'closed') return;
+
+    const handleContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      triggerSecurityAlert('🔒 Right-clicking is disabled to protect question content');
+    };
+
+    const handleCopy = (e: ClipboardEvent) => {
+      e.preventDefault();
+      triggerSecurityAlert('🔒 Text copying is disabled for quiz security');
+    };
+
+    const handleCut = (e: ClipboardEvent) => {
+      e.preventDefault();
+      triggerSecurityAlert('🔒 Content copying is disabled');
+    };
+
+    const handleSelectStart = (e: Event) => {
+      e.preventDefault();
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // PrintScreen key
+      if (e.key === 'PrintScreen' || e.code === 'PrintScreen') {
+        e.preventDefault();
+        triggerSecurityAlert('🔒 PrintScreen shortcut blocked');
+        return;
+      }
+
+      // Copy / Cut / Save / Print / View Source shortcuts (Ctrl/Cmd + C, X, S, P, U)
+      if ((e.ctrlKey || e.metaKey) && ['c', 'C', 'x', 'X', 's', 'S', 'p', 'P', 'u', 'U'].includes(e.key)) {
+        e.preventDefault();
+        triggerSecurityAlert('🔒 Text copying shortcut blocked');
+        return;
+      }
+    };
+
+    window.addEventListener('contextmenu', handleContextMenu);
+    window.addEventListener('copy', handleCopy);
+    window.addEventListener('cut', handleCut);
+    window.addEventListener('selectstart', handleSelectStart);
+    window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      window.removeEventListener('contextmenu', handleContextMenu);
+      window.removeEventListener('copy', handleCopy);
+      window.removeEventListener('cut', handleCut);
+      window.removeEventListener('selectstart', handleSelectStart);
+      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [phase, isAnswered, timeLeft]);
+  }, [overlayStage]);
 
-  // Start Quiz with chosen category
-  const handleSelectCategory = (difficulty: 'easy' | 'medium' | 'hard') => {
-    setSelectedDifficulty(difficulty);
-    setCurrentQuestionIndex(0);
-    setSelectedOption(null);
-    setIsAnswered(false);
-    setScore(0);
-    setStreak(0);
-    setTimeLeft(15);
-    setPhase('playing');
+  // Trigger page title sequence when user is on the whole page
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const handleIntersection = (entries: IntersectionObserverEntry[]) => {
+      entries.forEach((entry) => {
+        if ((entry.isIntersecting && entry.intersectionRatio >= 0.85) || (isActivePage && entry.intersectionRatio >= 0.6)) {
+          setSequencePhase((prev) => {
+            if (prev === 'idle') return 'centered';
+            return prev;
+          });
+        }
+      });
+    };
+
+    const observer = new IntersectionObserver(handleIntersection, {
+      threshold: [0.6, 0.85, 0.95, 1.0],
+    });
+
+    observer.observe(containerRef.current);
+
+    return () => observer.disconnect();
+  }, [isActivePage]);
+
+  // Fallback for activePage prop
+  useEffect(() => {
+    if (isActivePage && sequencePhase === 'idle') {
+      setSequencePhase('centered');
+    }
+  }, [isActivePage, sequencePhase]);
+
+  // Transition from 'centered' (3.2s stayed with glitch) to 'top' (subtext & box reveal)
+  useEffect(() => {
+    if (sequencePhase === 'centered') {
+      if (sequenceTimerRef.current) clearTimeout(sequenceTimerRef.current);
+      sequenceTimerRef.current = setTimeout(() => {
+        setSequencePhase('top');
+      }, 3200);
+    }
+    return () => {
+      if (sequenceTimerRef.current) clearTimeout(sequenceTimerRef.current);
+    };
+  }, [sequencePhase]);
+
+  const toggleOpen = () => {
+    setIsOpen((prev) => !prev);
+    setIsAnimating(true);
+    if (animTimerRef.current) {
+      clearTimeout(animTimerRef.current);
+    }
+    animTimerRef.current = setTimeout(() => {
+      setIsAnimating(false);
+    }, 2600);
   };
 
-  // Handle Option Click
-  const handleOptionSelect = (optionIdx: number) => {
-    if (isAnswered) return;
+  useEffect(() => {
+    return () => {
+      if (animTimerRef.current) clearTimeout(animTimerRef.current);
+      if (scatterTimerRef.current) clearTimeout(scatterTimerRef.current);
+      if (reminderTimerRef.current) clearTimeout(reminderTimerRef.current);
+      if (securityAlertTimerRef.current) clearTimeout(securityAlertTimerRef.current);
+      if (fireworksIntervalRef.current) clearInterval(fireworksIntervalRef.current);
+      if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+      flipTimersRef.current.forEach(clearTimeout);
+    };
+  }, []);
 
-    if (timerRef.current) clearTimeout(timerRef.current);
+  const handleFlapClick = () => {
+    if (!isOpen) {
+      toggleOpen();
+    }
+  };
 
-    setSelectedOption(optionIdx);
-    setIsAnswered(true);
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || e.pointerType === 'touch') {
+      return;
+    }
+    const card = e.currentTarget;
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    card.classList.add('live');
+    card.style.setProperty('--ry', `${((x - 0.5) * 16).toFixed(1)}deg`);
+    card.style.setProperty('--rx', `${((0.5 - y) * 16).toFixed(1)}deg`);
+    card.style.setProperty('--sx', `${(x * 100).toFixed(0)}%`);
+    card.style.setProperty('--sy', `${(y * 100).toFixed(0)}%`);
+  };
 
-    const currentQ = QUIZ_DATA[selectedDifficulty].questions[currentQuestionIndex];
-    const isCorrect = optionIdx === currentQ.correctAnswer;
+  const handleCardPointerLeave = (e: React.PointerEvent<HTMLDivElement>) => {
+    const card = e.currentTarget;
+    card.classList.remove('live');
+    card.style.setProperty('--rx', '0deg');
+    card.style.setProperty('--ry', '0deg');
+    card.style.setProperty('--sx', '50%');
+    card.style.setProperty('--sy', '50%');
+  };
 
-    if (isCorrect) {
-      const timeBonus = Math.floor(timeLeft * 10);
-      const streakBonus = streak * 20;
-      setScore((prev) => prev + 100 + timeBonus + streakBonus);
-      setStreak((prev) => prev + 1);
+  const showReminder = (cardIndex: number) => {
+    setReminderCardIndex(cardIndex);
+    if (reminderTimerRef.current) clearTimeout(reminderTimerRef.current);
+    reminderTimerRef.current = setTimeout(() => {
+      setReminderCardIndex(null);
+    }, 2200);
+  };
+
+  // Congratulatory Reward Modal States
+  const [showRewardModal, setShowRewardModal] = useState(false);
+  const [showTryAgainModal, setShowTryAgainModal] = useState(false);
+  const [userEmail, setUserEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [isRewardClaimed, setIsRewardClaimed] = useState(false);
+
+  // Selected Quiz Category Data
+  const quizCategoryData = selectedCategory ? OPM_QUIZ_DATA[selectedCategory] : null;
+  const activeCardInfo = selectedCategory
+    ? CIAO_CARDS.find((c) => c.className.toLowerCase() === selectedCategory)
+    : null;
+
+  // Active question index: lowest index where card is flipped and user has not answered yet
+  const activeQuestionIndex = overlayStage === 'scattered'
+    ? [0, 1, 2, 3, 4].find((idx) => !!flippedCards[idx] && userAnswers[idx] === undefined) ?? null
+    : null;
+
+  // Keep userAnswersRef in sync with state for timeouts
+  useEffect(() => {
+    userAnswersRef.current = userAnswers;
+  }, [userAnswers]);
+
+  // Quiz completion handler
+  const finalizeQuizResults = (answers: Record<number, 'A' | 'B' | 'C' | 'TIMEOUT'>) => {
+    if (!quizCategoryData) return;
+    const totalQuestions = quizCategoryData.questions.length;
+    if (Object.keys(answers).length !== totalQuestions) return;
+
+    const correctCount = quizCategoryData.questions.reduce((acc, q, idx) => {
+      return answers[idx] === q.correctAnswer ? acc + 1 : acc;
+    }, 0);
+
+    // If user got all right answers (5/5)!
+    if (correctCount === totalQuestions) {
+      triggerFireworksCelebration();
+      const rewardTimer = setTimeout(() => {
+        setShowRewardModal(true);
+        confetti({
+          particleCount: 55,
+          spread: 65,
+          origin: { x: 0.5, y: 0.35 },
+          colors: ['#ffd700', '#ff9100', '#ff3d00', '#00e676', '#e040fb', '#00b0ff'],
+          zIndex: 130,
+        });
+      }, 1100);
+      flipTimersRef.current.push(rewardTimer);
     } else {
-      setStreak(0);
+      // User has at least 1 wrong or timed out answer: show Try Again Next Week appreciation popup!
+      const tryAgainTimer = setTimeout(() => {
+        setShowTryAgainModal(true);
+      }, 1100);
+      flipTimersRef.current.push(tryAgainTimer);
+    }
+  };
+
+  // Timeout handler: triggered when 5-second countdown expires
+  const handleQuestionTimeout = (questionIndex: number) => {
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
     }
 
-    // Auto proceed to next question after 1.8s
-    setTimeout(() => {
-      if (currentQuestionIndex + 1 < QUIZ_DATA[selectedDifficulty].questions.length) {
-        setCurrentQuestionIndex((prev) => prev + 1);
-        setSelectedOption(null);
-        setIsAnswered(false);
-        setTimeLeft(15);
-      } else {
-        setPhase('results');
+    // Play incorrect buzzer sound
+    playIncorrectSound();
+
+    const currentAnswers = userAnswersRef.current;
+    if (currentAnswers[questionIndex] !== undefined) return;
+
+    const updatedAnswers: Record<number, 'A' | 'B' | 'C' | 'TIMEOUT'> = {
+      ...currentAnswers,
+      [questionIndex]: 'TIMEOUT',
+    };
+    userAnswersRef.current = updatedAnswers;
+    setUserAnswers(updatedAnswers);
+
+    // Auto-flip next card to show its question after timeout (1000ms delay to display Time's Up warning)
+    const nextIdx = questionIndex + 1;
+    if (nextIdx < 5) {
+      const timer = setTimeout(() => {
+        setFlippedCards((prev) => ({
+          ...prev,
+          [nextIdx]: true,
+        }));
+      }, 1000);
+      flipTimersRef.current.push(timer);
+    }
+
+    finalizeQuizResults(updatedAnswers);
+  };
+
+  // 5-second countdown timer effect: active when current card is flipped and unanswered
+  useEffect(() => {
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
+
+    if (activeQuestionIndex === null || overlayStage !== 'scattered') {
+      setTimeLeft(5);
+      return;
+    }
+
+    // Reset to 5 seconds for each active question
+    setTimeLeft(5);
+
+    countdownIntervalRef.current = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          if (countdownIntervalRef.current) {
+            clearInterval(countdownIntervalRef.current);
+            countdownIntervalRef.current = null;
+          }
+          handleQuestionTimeout(activeQuestionIndex);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => {
+      if (countdownIntervalRef.current) {
+        clearInterval(countdownIntervalRef.current);
+        countdownIntervalRef.current = null;
       }
-    }, 1800);
+    };
+  }, [activeQuestionIndex, overlayStage]);
+
+  // Card click handler: zoom to center, then after 1 second scatter 5 cards in a straight line, flipping Card 1 first
+  const handleCardClick = (categoryKey: string) => {
+    const key = categoryKey.trim().toLowerCase();
+    setSelectedCategory(key);
+    setOverlayStage('zoomed');
+    setUserAnswers({});
+    userAnswersRef.current = {};
+    setTimeLeft(5);
+    setFlippedCards({});
+    setReminderCardIndex(null);
+    setShowRewardModal(false);
+    setShowTryAgainModal(false);
+    setIsRewardClaimed(false);
+    setUserEmail('');
+    setEmailError('');
+
+    // Clear any pending timers
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
+    if (scatterTimerRef.current) clearTimeout(scatterTimerRef.current);
+    if (reminderTimerRef.current) clearTimeout(reminderTimerRef.current);
+    flipTimersRef.current.forEach(clearTimeout);
+    flipTimersRef.current = [];
+
+    // Exactly 1 second after center zoom: scatter into 5 cards in a straight line
+    scatterTimerRef.current = setTimeout(() => {
+      setOverlayStage('scattered');
+
+      // Flip ONLY Card 1 (index 0) to show the back with question initially
+      const timer = setTimeout(() => {
+        setFlippedCards({ 0: true });
+      }, 500);
+      flipTimersRef.current.push(timer);
+    }, 1000);
   };
 
-  // Replay transition or back to category selection
-  const handleBackToCategories = () => {
-    setPhase('categories');
-    setShowCategoryButtons(true);
+  const closeQuizOverlay = () => {
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
+    if (scatterTimerRef.current) clearTimeout(scatterTimerRef.current);
+    if (reminderTimerRef.current) clearTimeout(reminderTimerRef.current);
+    if (fireworksIntervalRef.current) clearInterval(fireworksIntervalRef.current);
+    flipTimersRef.current.forEach(clearTimeout);
+    flipTimersRef.current = [];
+    setTimeLeft(5);
+    setOverlayStage('closed');
+    setSelectedCategory(null);
+    setFlippedCards({});
+    setReminderCardIndex(null);
+    setShowRewardModal(false);
+    setShowTryAgainModal(false);
+    setIsRewardClaimed(false);
+    setUserEmail('');
+    setEmailError('');
   };
 
-  const currentQuestions = QUIZ_DATA[selectedDifficulty].questions;
-  const currentQ = currentQuestions[currentQuestionIndex] || currentQuestions[0];
+  const toggleCardFlip = (cardIndex: number) => {
+    // Cannot flip if previous card hasn't been answered yet
+    if (cardIndex > 0 && userAnswers[cardIndex - 1] === undefined) {
+      showReminder(cardIndex);
+      return;
+    }
+    setFlippedCards((prev) => ({
+      ...prev,
+      [cardIndex]: !prev[cardIndex],
+    }));
+  };
+
+  const handleSelectOption = (questionIndex: number, optionKey: 'A' | 'B' | 'C') => {
+    // Stop the 5s countdown timer immediately upon selection
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
+
+    // Subtle audio feedback for correct and incorrect answers
+    const currentQ = quizCategoryData?.questions[questionIndex];
+    if (currentQ) {
+      if (optionKey === currentQ.correctAnswer) {
+        playCorrectSound();
+      } else {
+        playIncorrectSound();
+      }
+    }
+
+    const updatedAnswers: Record<number, 'A' | 'B' | 'C' | 'TIMEOUT'> = {
+      ...userAnswers,
+      [questionIndex]: optionKey,
+    };
+    userAnswersRef.current = updatedAnswers;
+    setUserAnswers(updatedAnswers);
+
+    // Auto-flip next card to show its question after answering current card
+    const nextIdx = questionIndex + 1;
+    if (nextIdx < 5) {
+      const timer = setTimeout(() => {
+        setFlippedCards((prev) => ({
+          ...prev,
+          [nextIdx]: true,
+        }));
+      }, 700);
+      flipTimersRef.current.push(timer);
+    }
+
+    finalizeQuizResults(updatedAnswers);
+  };
+
+  const handleClaimRewardSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userEmail.trim() || !userEmail.includes('@') || !userEmail.includes('.')) {
+      setEmailError('Please enter a valid email address.');
+      return;
+    }
+    setEmailError('');
+    setIsRewardClaimed(true);
+    // Celebratory burst on claim confirmation
+    confetti({
+      particleCount: 75,
+      spread: 70,
+      origin: { x: 0.5, y: 0.45 },
+      colors: ['#ffd700', '#ffb400', '#ff6b00', '#00e5ff', '#ff1744'],
+      zIndex: 150,
+    });
+  };
+
+  const isCentered = sequencePhase === 'centered';
+  const isTop = sequencePhase === 'top';
+  const isVisible = isCentered || isTop;
+
+  // Score count
+  const totalCorrect = quizCategoryData
+    ? quizCategoryData.questions.reduce((acc, q, idx) => {
+        return userAnswers[idx] === q.correctAnswer ? acc + 1 : acc;
+      }, 0)
+    : 0;
 
   return (
-    <div className="relative w-full h-full min-h-screen overflow-hidden flex flex-col items-center justify-between px-4 sm:px-8 py-6 select-none bg-slate-950 text-white font-sans">
-      {/* Background Video Player (Plays once upon entering, non-looping) */}
+    <div
+      ref={containerRef}
+      className="relative w-full max-w-full h-full min-h-screen overflow-hidden select-none bg-slate-950 font-sans flex flex-col items-center justify-center"
+    >
+      {/* Background Video Player */}
       <video
-        ref={videoRef}
+        autoPlay
+        loop
         muted
         playsInline
-        onEnded={() => {
-          if (videoRef.current) {
-            videoRef.current.pause();
-          }
-        }}
         className="absolute inset-0 w-full h-full object-cover z-0 filter brightness-[0.7] contrast-[1.1]"
       >
         <source src={bgVideo} type="video/mp4" />
       </video>
 
-      {/* Scrim overlay for crisp visual contrast */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/40 to-black/90 pointer-events-none z-1" />
+      {/* Scrim / Glassmorphism overlay for visual depth */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/30 to-black/80 pointer-events-none z-1" />
 
-      {/* Main Interactive Screen Content */}
-      <div className="relative z-10 w-full max-w-4xl my-auto flex flex-col items-center justify-center text-center py-4">
-        {/* PHASE 1 & 2: Intro & Category Selection */}
-        {(phase === 'intro' || phase === 'categories') && (
-          <div className="w-full flex flex-col items-center gap-6 sm:gap-8">
-            {/* Title & Subtext Container with Smooth Transition Animations */}
-            <div className="flex flex-col items-center gap-3 max-w-2xl px-2">
-              <div
-                className={`transition-all duration-1000 transform ${
-                  showTitleText ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-6 scale-95'
-                }`}
-              >
-                <span className="inline-block px-3 py-1 mb-2 rounded-full text-xs font-black tracking-widest uppercase bg-orange-500/20 border border-orange-500/40 text-orange-400 shadow-[0_0_15px_rgba(249,115,22,0.3)]">
-                  INTERACTIVE TRIVIA ARENA
-                </span>
-                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black font-display tracking-tight text-white leading-tight uppercase drop-shadow-[0_4px_20px_rgba(0,0,0,0.8)]">
-                  TEST YOUR OPM KNOWLEDGE
-                </h1>
-              </div>
+      {/* Embedded SVG filter & symbols */}
+      <svg width="0" height="0" className="absolute" aria-hidden="true">
+        <symbol id="smile" viewBox="0 0 20 20">
+          <circle cx="10" cy="10" r="9" fill="#ffd23c" stroke="#3a1606" strokeWidth="1.2" />
+          <circle cx="7" cy="8.5" r="1.3" fill="#3a1606" />
+          <circle cx="13" cy="8.5" r="1.3" fill="#3a1606" />
+          <path d="M6 12 Q10 16.5 14 12" stroke="#3a1606" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+        </symbol>
+        <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="4" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="3" result="d" />
+          <feTurbulence type="fractalNoise" baseFrequency="1.1" seed="9" result="t" />
+          <feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 6.4" result="m" />
+          <feComposite in="d" in2="m" operator="in" />
+        </filter>
+      </svg>
 
-              <div
-                className={`transition-all duration-1000 delay-300 transform ${
-                  showSubText ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-                }`}
-              >
-                <p className="text-sm sm:text-base text-slate-200 font-medium leading-relaxed drop-shadow-md max-w-xl mx-auto">
-                  From 90s garage anthems to viral P-Pop chart-toppers and underground indie beats. Choose your category and prove your OPM status!
-                </p>
-              </div>
-            </div>
-
-            {/* Category Buttons Reveal Transition */}
-            <div
-              className={`w-full max-w-3xl grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 px-2 transition-all duration-700 ${
-                showCategoryButtons ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-8 scale-95 pointer-events-none'
-              }`}
-            >
-              {(['easy', 'medium', 'hard'] as const).map((diffKey) => {
-                const diff = QUIZ_DATA[diffKey];
-                return (
-                  <button
-                    key={diff.id}
-                    onClick={() => handleSelectCategory(diff.id)}
-                    className={`group relative p-6 rounded-3xl bg-neutral-950/80 backdrop-blur-xl border border-white/15 flex flex-col items-center text-center gap-4 transition-all duration-300 hover:scale-[1.04] active:scale-95 cursor-pointer shadow-xl ${diff.borderGlow}`}
-                  >
-                    {/* Badge */}
-                    <span className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider border ${diff.badgeBg}`}>
-                      {diff.name}
-                    </span>
-
-                    <div className="flex flex-col items-center gap-1">
-                      <h3 className="text-lg font-extrabold text-white group-hover:text-orange-400 transition-colors font-display">
-                        {diff.label}
-                      </h3>
-                      <p className="text-xs text-slate-300 leading-relaxed font-normal">
-                        {diff.description}
-                      </p>
-                    </div>
-
-                    <div className="mt-auto pt-2 flex items-center gap-2 text-xs font-bold text-orange-400 group-hover:translate-x-1 transition-transform">
-                      <span>Start Quiz</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+      {/* Interactive Container */}
+      <div className="relative z-10 w-full min-h-screen flex flex-col items-center justify-center p-4 md:p-6 space-y-1">
+        
+        {/* Title Container: moves smoothly from centered position up to top */}
+        <div
+          className={`w-full max-w-4xl text-center px-4 transition-all duration-1200 ease-[cubic-bezier(0.16,1,0.3,1)] transform ${
+            isCentered
+              ? 'translate-y-[12vh] scale-105 my-auto'
+              : isTop
+              ? 'translate-y-0 scale-100 mt-2'
+              : 'opacity-0 translate-y-[18vh]'
+          }`}
+        >
+          {/* FoldText Title with Glitch Effect during centered phase */}
+          <div className={`transition-all duration-700 ${isCentered ? 'glitch-text' : ''}`}>
+            {isVisible && (
+              <FoldText
+                text="Are You Ready To Take Our OPM Quiz?"
+                splitBy="char"
+                foldStyle="paper"
+                hinge="top"
+                duration={0.8}
+                stagger={0.025}
+                trigger="mount"
+                enabled={isVisible}
+                className="font-black text-3xl sm:text-5xl md:text-6xl text-white uppercase tracking-tight text-center leading-tight drop-shadow-[0_10px_35px_rgba(0,0,0,0.9)]"
+              />
+            )}
           </div>
-        )}
 
-        {/* PHASE 3: Active Quiz Gameplay */}
-        {phase === 'playing' && (
-          <div className="w-full max-w-2xl bg-neutral-950/85 backdrop-blur-2xl border border-orange-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-6 animate-in fade-in duration-300">
-            {/* Quiz Progress & Timer Header */}
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <div className="flex items-center gap-2">
-                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider border ${QUIZ_DATA[selectedDifficulty].badgeBg}`}>
-                  {selectedDifficulty.toUpperCase()}
-                </span>
-                <span className="text-xs font-bold text-slate-400">
-                  Question {currentQuestionIndex + 1} of {currentQuestions.length}
-                </span>
-              </div>
+          <p
+            className={`mt-2 text-base sm:text-lg md:text-xl text-amber-100/90 font-medium drop-shadow-md transition-all duration-1000 ease-out ${
+              isTop ? 'opacity-100 translate-y-0 delay-300' : 'opacity-0 -translate-y-2 pointer-events-none'
+            }`}
+          >
+            READY FOR THE CHALLENGE? CLICK THE BOX NOW!
+          </p>
+        </div>
 
-              {/* Score & Streak */}
-              <div className="flex items-center gap-4">
-                {streak > 1 && (
-                  <div className="flex items-center gap-1 text-xs font-black text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/30">
-                    <Flame className="w-3.5 h-3.5 fill-amber-400 animate-bounce" />
-                    <span>{streak}x Streak</span>
-                  </div>
-                )}
-                <div className="text-sm font-black text-orange-400 font-mono tracking-wider">
-                  {score} PTS
-                </div>
+        {/* 3D Box Component: smooth hardware-accelerated reveal without DOM jumps */}
+        <div
+          className={`wrap transition-all duration-1200 ease-[cubic-bezier(0.16,1,0.3,1)] transform ${
+            isTop
+              ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto delay-200'
+              : 'opacity-0 translate-y-10 scale-95 pointer-events-none'
+          }`}
+        >
+          <div className={`stage ${isOpen ? 'open' : ''} ${isAnimating ? 'anim' : ''}`} id="stage">
+            <div className="back"></div>
+            
+            <div className="lid">
+              <div className="flap rflap" onClick={handleFlapClick}>
+                <i className="ft"></i>
+                <i className="st"></i>
               </div>
             </div>
 
-            {/* Timer Progress Bar */}
-            <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
-              <div
-                className="bg-gradient-to-r from-orange-500 to-amber-400 h-full transition-all duration-1000 ease-linear rounded-full"
-                style={{ width: `${(timeLeft / 15) * 100}%` }}
+            <div className="cards">
+              {CIAO_CARDS.map((card, idx) => (
+                <div
+                  key={idx}
+                  className={`card ${card.className}`}
+                  style={{ '--ar': card.aspectRatio } as React.CSSProperties}
+                  onPointerMove={handleCardPointerMove}
+                  onPointerLeave={handleCardPointerLeave}
+                  onClick={() => handleCardClick(card.className)}
+                >
+                  <img src={card.src} alt={card.alt} draggable={false} />
+                </div>
+              ))}
+            </div>
+
+            <div className="front">
+              <div className="tape"></div>
+              <div className="ciao">Ciao</div>
+              <div className="up">
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 28V6M3 12l6-7 6 7M23 28V6M17 12l6-7 6 7" />
+                </svg>
+                <span>This side<br />up</span>
+              </div>
+              <div className="ship">
+                <b>Ship to</b>
+                <span>You</span>
+                <i></i>
+                <small>No. 0412 · Handle with care</small>
+              </div>
+              <button
+                className="clasp"
+                id="clasp"
+                aria-label={isOpen ? 'Close the box' : 'Open the box'}
+                aria-expanded={isOpen}
+                onClick={toggleOpen}
               />
             </div>
 
-            {/* Question Text */}
-            <div className="py-2 text-left">
-              <h3 className="text-lg sm:text-xl font-extrabold text-white leading-snug font-display">
-                {currentQ.question}
-              </h3>
+            <div className="lid lf">
+              <div className="flap fflap" onClick={handleFlapClick}>
+                <i className="ft"></i>
+                <i className="st"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* QUIZ OVERLAY MODAL */}
+      {overlayStage !== 'closed' && quizCategoryData && activeCardInfo && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col justify-between p-3 sm:p-6 bg-black/92 backdrop-blur-2xl transition-all duration-700 animate-fade-in overflow-y-auto protected-content select-none"
+          onContextMenu={(e) => e.preventDefault()}
+          onCopy={(e) => e.preventDefault()}
+          onCut={(e) => e.preventDefault()}
+        >
+          {/* Security Alert Toast */}
+          {securityAlertMsg && (
+            <div className="fixed top-5 left-1/2 transform -translate-x-1/2 z-[60] pointer-events-none animate-in fade-in slide-in-from-top-4 duration-300">
+              <div className="px-5 py-2.5 rounded-full bg-red-950/95 border-2 border-red-500/80 shadow-[0_10px_30px_rgba(239,68,68,0.6)] flex items-center space-x-2">
+                <span className="text-xs sm:text-sm font-black text-red-200 tracking-wide uppercase">
+                  {securityAlertMsg}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Header Bar */}
+          <div className="w-full max-w-7xl mx-auto flex items-center justify-between z-20 pt-2 pb-2 border-b border-white/10">
+            <div className="flex items-center space-x-3">
+              <span className="px-3.5 py-1 rounded-full text-xs font-black tracking-widest text-amber-300 bg-amber-500/20 border border-amber-500/40 uppercase">
+                {quizCategoryData.badge}
+              </span>
+              <h2 className="text-base sm:text-xl font-black text-white uppercase tracking-tight">
+                {quizCategoryData.title}
+              </h2>
             </div>
 
-            {/* Answer Options */}
-            <div className="grid grid-cols-1 gap-3">
-              {currentQ.options.map((opt, idx) => {
-                let btnStyle = "bg-white/5 border-white/15 text-white hover:bg-white/15 hover:border-orange-500/50";
+            <div className="flex items-center space-x-3 sm:space-x-4">
+              {overlayStage === 'scattered' && (
+                <div className="flex items-center space-x-2">
+                  <span className="text-xs sm:text-sm font-extrabold text-amber-300 bg-black/60 px-3 py-1 rounded-full border border-amber-500/30">
+                    SCORE: {totalCorrect} / {quizCategoryData.questions.length}
+                  </span>
+                  {totalCorrect === quizCategoryData.questions.length && (
+                    <button
+                      onClick={() => {
+                        setShowRewardModal(true);
+                        triggerFireworksCelebration();
+                      }}
+                      className="text-xs font-black text-slate-950 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 px-3 py-1 rounded-full shadow-md animate-pulse uppercase tracking-wider cursor-pointer"
+                    >
+                      CLAIM REWARD 🎁
+                    </button>
+                  )}
+                  {totalCorrect < quizCategoryData.questions.length && Object.keys(userAnswers).length === quizCategoryData.questions.length && (
+                    <button
+                      onClick={() => setShowTryAgainModal(true)}
+                      className="text-xs font-black text-slate-950 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 px-3 py-1 rounded-full shadow-md uppercase tracking-wider cursor-pointer"
+                    >
+                      TRY AGAIN 💛
+                    </button>
+                  )}
+                </div>
+              )}
+              <button
+                onClick={closeQuizOverlay}
+                className="p-2 sm:p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-all transform hover:scale-110 active:scale-95 border border-white/20 shadow-lg"
+                aria-label="Close Quiz Overlay"
+              >
+                <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
 
-                if (isAnswered) {
-                  if (idx === currentQ.correctAnswer) {
-                    btnStyle = "bg-emerald-500/25 border-emerald-500 text-emerald-300 font-bold shadow-[0_0_15px_rgba(16,185,129,0.3)]";
-                  } else if (selectedOption === idx) {
-                    btnStyle = "bg-rose-500/25 border-rose-500 text-rose-300 font-bold";
-                  } else {
-                    btnStyle = "bg-white/5 border-white/10 text-white/40 opacity-60";
-                  }
-                }
+          {/* PHASE 1: ZOOMED TO CENTER (First 1.0 Second) */}
+          {overlayStage === 'zoomed' && (
+            <div className="my-auto flex flex-col items-center justify-center text-center p-4">
+              <div className="relative w-64 sm:w-80 aspect-[640/800] rounded-2xl overflow-hidden shadow-[0_25px_70px_rgba(245,158,11,0.45)] border-2 border-amber-400/80 transform scale-110 transition-transform duration-700 animate-pulse">
+                <img
+                  src={activeCardInfo.src}
+                  alt={activeCardInfo.alt}
+                  className="w-full h-full object-cover transform scale-[1.10]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20 flex flex-col items-center justify-end p-5">
+                  <span className="text-xs font-black text-amber-300 uppercase tracking-widest bg-black/75 px-3 py-1 rounded-full border border-amber-400/50 shadow-md">
+                    OPM Card Selected
+                  </span>
+                </div>
+              </div>
 
-                return (
-                  <button
-                    key={idx}
-                    disabled={isAnswered}
-                    onClick={() => handleOptionSelect(idx)}
-                    className={`w-full p-4 rounded-2xl border text-left text-sm font-semibold transition-all duration-200 flex items-center justify-between cursor-pointer ${btnStyle}`}
+              <div className="mt-6 space-y-2">
+                <h3 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight">
+                  LOADING...
+                </h3>
+                <div className="w-44 h-1.5 bg-white/15 rounded-full overflow-hidden mx-auto mt-3">
+                  <div className="h-full bg-gradient-to-r from-amber-400 to-orange-500 animate-[pulse_0.75s_infinite] w-full" />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PHASE 2: SCATTERED IN A STRAIGHT LINE WITH HORIZONTAL FLIP */}
+          {overlayStage === 'scattered' && (
+            <div className="my-auto w-full max-w-full flex flex-col items-center justify-center py-4">
+              
+              <div className="text-center mb-3">
+                <p className="text-xs sm:text-sm font-semibold text-amber-200/90 tracking-wider uppercase">
+                  HERE IS YOUR 5 OPM QUESTIONS
+                </p>
+              </div>
+
+              {/* Horizontal Straight Line of 5 Cards */}
+              <div className="w-full overflow-x-auto py-4 px-2 sm:px-6 no-scrollbar scroll-smooth">
+                <div className="flex flex-row items-center justify-start xl:justify-center gap-4 sm:gap-6 min-w-max mx-auto px-4">
+                  {quizCategoryData.questions.map((q, idx) => {
+                    const isFlipped = !!flippedCards[idx];
+                    const selectedAnswer = userAnswers[idx];
+                    const isCorrect = selectedAnswer === q.correctAnswer;
+                    const isUnlocked = idx === 0 || userAnswers[idx - 1] !== undefined;
+
+                    return (
+                      <div
+                        key={q.id}
+                        className="card-flip-container w-[275px] sm:w-[295px] md:w-[310px] h-[450px] sm:h-[480px] md:h-[500px] flex-none transition-all duration-700 transform hover:-translate-y-1"
+                        style={{
+                          animation: `rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both`,
+                          animationDelay: `${idx * 0.08}s`,
+                        }}
+                      >
+                        <div className={`card-flip-inner shadow-2xl ${isFlipped ? 'flipped' : ''}`}>
+                          
+                          {/* FRONT FACE: Same clean UI as clicked card */}
+                          <div
+                            onClick={() => toggleCardFlip(idx)}
+                            className="card-face card-face-front bg-slate-900 border-2 border-amber-500/50 cursor-pointer overflow-hidden group relative"
+                          >
+                            <img
+                              src={activeCardInfo.src}
+                              alt={`Card ${idx + 1}`}
+                              className="w-full h-full object-cover transform scale-[1.10] transition-transform duration-500 group-hover:scale-[1.16]"
+                            />
+                            
+                            {/* Card badge header */}
+                            <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
+                              <span className="px-2.5 py-1 rounded-md text-[10px] font-black tracking-widest text-slate-950 bg-amber-400 uppercase shadow-md">
+                                CARD {idx + 1}
+                              </span>
+                            </div>
+
+                            {/* Bottom CTA to flip */}
+                            <div className="absolute bottom-3 left-3 right-3 text-center z-10">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleCardFlip(idx);
+                                }}
+                                className="w-full py-2 px-3 rounded-xl text-xs font-extrabold uppercase text-slate-950 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 transition-all shadow-lg shadow-black/40 flex items-center justify-center space-x-1 cursor-pointer"
+                              >
+                                <span>Flip to Question</span>
+                                <span>↺</span>
+                              </button>
+                            </div>
+
+                            {/* Pill reminder floating centered on card matching reference screenshot */}
+                            {reminderCardIndex === idx && (
+                              <div
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setReminderCardIndex(null);
+                                }}
+                                className="absolute inset-0 z-30 flex items-center justify-center p-3 bg-black/40 backdrop-blur-[2px] transition-all duration-200 animate-in fade-in zoom-in-95 cursor-pointer"
+                              >
+                                <div className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-slate-950/95 border border-amber-500/80 shadow-[0_10px_25px_rgba(0,0,0,0.9)] flex items-center justify-center">
+                                  <span className="text-[11px] sm:text-xs font-extrabold text-amber-400 uppercase tracking-wider text-center">
+                                    ANSWER THE {getOrdinal(idx)} QUESTION FIRST
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Dark gradient vignette */}
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30 pointer-events-none" />
+                          </div>
+
+                          {/* BACK FACE: Question & Options A, B, C */}
+                          <div className="card-face card-face-back bg-white border-2 border-amber-500/80 shadow-[0_15px_40px_rgba(0,0,0,0.3)] flex flex-col justify-between p-4 sm:p-5 text-left overflow-y-auto">
+                            
+                            {/* Card Top Info */}
+                            <div>
+                              <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider border-b border-slate-200 pb-2 mb-3">
+                                <span className="px-2.5 py-1 rounded-md text-[10px] font-black tracking-widest text-white bg-orange-500 uppercase shadow-md">
+                                  CARD {idx + 1} OF 5
+                                </span>
+
+                                {/* 5s Timer or Status Badge */}
+                                {selectedAnswer === 'TIMEOUT' ? (
+                                  <span className="px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider text-rose-700 bg-rose-100 border border-rose-300 flex items-center gap-1 shadow-sm">
+                                    <span>⏰</span> TIME'S UP
+                                  </span>
+                                ) : selectedAnswer ? (
+                                  <span className={`px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider flex items-center gap-1 shadow-sm ${
+                                    isCorrect ? 'text-emerald-700 bg-emerald-100 border border-emerald-300' : 'text-rose-700 bg-rose-100 border border-rose-300'
+                                  }`}>
+                                    <span>{isCorrect ? '✓' : '✕'}</span> {isCorrect ? 'CORRECT' : 'INCORRECT'}
+                                  </span>
+                                ) : activeQuestionIndex === idx ? (
+                                  <div className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black tracking-wider transition-all shadow-sm ${
+                                    timeLeft <= 2
+                                      ? 'bg-rose-500 text-white animate-pulse ring-2 ring-rose-400'
+                                      : 'bg-amber-100 text-amber-900 border border-amber-300'
+                                  }`}>
+                                    <span className={timeLeft <= 2 ? 'animate-bounce' : ''}>⏱️</span>
+                                    <span>{timeLeft}s</span>
+                                  </div>
+                                ) : (
+                                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                    5s TIMER
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="mb-2">
+                                <h4 className="text-sm sm:text-base font-bold text-slate-900 leading-snug tracking-tight mt-1">
+                                  {q.question}
+                                </h4>
+                              </div>
+
+                              {/* Active Countdown Progress Bar */}
+                              {activeQuestionIndex === idx && !selectedAnswer && (
+                                <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden my-2 border border-slate-200">
+                                  <div
+                                    className={`h-full rounded-full transition-all duration-1000 ease-linear ${
+                                      timeLeft <= 2 ? 'bg-rose-500' : 'bg-gradient-to-r from-amber-400 to-orange-500'
+                                    }`}
+                                    style={{ width: `${(timeLeft / 5) * 100}%` }}
+                                  />
+                                </div>
+                              )}
+
+                              {/* Prominent TIME'S UP! Warning Banner */}
+                              {selectedAnswer === 'TIMEOUT' && (
+                                <div className="my-2 p-2.5 rounded-xl bg-gradient-to-r from-rose-50 via-rose-100/70 to-orange-50 border-2 border-rose-500 flex items-center gap-2.5 shadow-sm animate-in fade-in zoom-in-95">
+                                  <div className="w-8 h-8 rounded-full bg-rose-500 text-white flex items-center justify-center font-black text-sm flex-none shadow-sm animate-bounce">
+                                    ⏰
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="text-xs sm:text-sm font-black text-rose-600 uppercase tracking-wide leading-tight">
+                                      TIME'S UP!
+                                    </div>
+                                    <div className="text-[10px] sm:text-[11px] font-semibold text-rose-800 leading-tight">
+                                      5 seconds expired! Question marked incorrect.
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Options A, B, C Only */}
+                            <div className="space-y-2 my-2">
+                              {q.options.map((opt) => {
+                                const isSelected = selectedAnswer === opt.key;
+                                const isCorrectOption = q.correctAnswer === opt.key;
+
+                                let btnStyle = 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-amber-50 hover:border-amber-400 hover:text-slate-950';
+
+                                if (selectedAnswer === 'TIMEOUT') {
+                                  if (isCorrectOption) {
+                                    btnStyle = 'bg-emerald-50 border-emerald-400 text-emerald-950 font-bold shadow-sm ring-1 ring-emerald-400';
+                                  } else {
+                                    btnStyle = 'bg-slate-100 border-slate-200 text-slate-400 opacity-60';
+                                  }
+                                } else if (selectedAnswer) {
+                                  if (isCorrectOption) {
+                                    btnStyle = 'bg-emerald-50 border-emerald-400 text-emerald-950 font-bold shadow-sm';
+                                  } else if (isSelected && !isCorrectOption) {
+                                    btnStyle = 'bg-rose-50 border-rose-400 text-rose-950 font-bold';
+                                  } else {
+                                    btnStyle = 'bg-slate-100 border-slate-200 text-slate-400 opacity-60';
+                                  }
+                                }
+
+                                return (
+                                  <button
+                                    key={opt.key}
+                                    onClick={() => handleSelectOption(idx, opt.key)}
+                                    disabled={selectedAnswer !== undefined}
+                                    className={`w-full flex items-center p-2.5 sm:p-3 rounded-xl border text-xs sm:text-sm text-left transition-all transform active:scale-[0.98] ${btnStyle}`}
+                                  >
+                                    <span className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center font-black mr-2 text-xs border flex-none ${
+                                      selectedAnswer === 'TIMEOUT'
+                                        ? isCorrectOption
+                                          ? 'bg-emerald-600 text-white border-emerald-700'
+                                          : 'bg-slate-300 text-slate-600 border-slate-400'
+                                        : selectedAnswer && isCorrectOption
+                                        ? 'bg-emerald-600 text-white border-emerald-700'
+                                        : selectedAnswer && isSelected && !isCorrectOption
+                                        ? 'bg-rose-600 text-white border-rose-700'
+                                        : 'bg-amber-500 text-slate-950 border-amber-600'
+                                    }`}>
+                                      {opt.key}
+                                    </span>
+                                    <span className="flex-1 font-semibold leading-tight">{opt.text}</span>
+                                    {selectedAnswer === 'TIMEOUT' && isCorrectOption && (
+                                      <span className="text-emerald-600 text-xs font-bold ml-1">✓ Correct Answer</span>
+                                    )}
+                                    {selectedAnswer && selectedAnswer !== 'TIMEOUT' && isCorrectOption && (
+                                      <span className="text-emerald-600 text-xs font-bold ml-1">✓</span>
+                                    )}
+                                    {selectedAnswer && selectedAnswer !== 'TIMEOUT' && isSelected && !isCorrectOption && (
+                                      <span className="text-rose-600 text-xs font-bold ml-1">✕</span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            {/* Answer Note / Status */}
+                            <div className="pt-2 border-t border-slate-200">
+                              {selectedAnswer === 'TIMEOUT' ? (
+                                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-[11px] sm:text-xs text-rose-950 leading-tight">
+                                  <span className="font-extrabold text-rose-800 block mb-0.5">
+                                    ⏰ Time Expired!
+                                  </span>
+                                  Correct answer was <strong className="font-bold text-rose-900">Option {q.correctAnswer}</strong>. {q.explanation}
+                                </div>
+                              ) : selectedAnswer ? (
+                                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] sm:text-xs text-amber-950 leading-tight">
+                                  <span className="font-extrabold text-amber-900 block mb-0.5">
+                                    {isCorrect ? '✓ Correct!' : '✕ Note:'}
+                                  </span>
+                                  {q.explanation}
+                                </div>
+                              ) : (
+                                <div className="text-center py-1 flex items-center justify-center gap-1.5 text-slate-500">
+                                  <span className="text-[10px] uppercase font-bold tracking-widest flex items-center gap-1.5">
+                                    {activeQuestionIndex === idx ? (
+                                      <>
+                                        <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
+                                        Answer within {timeLeft}s
+                                      </>
+                                    ) : (
+                                      'Flip to answer question'
+                                    )}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+
+                          </div>
+
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Bottom Bar Controls */}
+          <div className="w-full max-w-7xl mx-auto flex items-center justify-center pt-2 pb-2 z-20">
+            <button
+              onClick={closeQuizOverlay}
+              className="px-6 py-2 rounded-full text-xs sm:text-sm font-extrabold text-amber-200 bg-amber-950/70 border border-amber-500/40 hover:bg-amber-900/90 transition-all uppercase tracking-widest shadow-lg hover:scale-105 active:scale-95"
+            >
+              Back to Box
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* CONGRATULATORY REWARDS MODAL (When user gets 5/5 correct answers) */}
+      {showRewardModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="relative w-full max-w-[320px] sm:max-w-[340px] bg-white rounded-[32px] sm:rounded-[36px] shadow-[0_20px_60px_-10px_rgba(0,0,0,0.4)] p-6 sm:p-7 pt-5 pb-7 text-center overflow-hidden border border-white/80 animate-in zoom-in-95 duration-250">
+            
+            {/* Close button */}
+            <button
+              onClick={() => setShowRewardModal(false)}
+              className="absolute top-3.5 right-3.5 p-1.5 rounded-full text-slate-300 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer z-20"
+              aria-label="Close modal"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+
+            {!isRewardClaimed ? (
+              <div className="flex flex-col items-center">
+                {/* Golden Trophy & Sparkles Illustration matching reference image */}
+                <div className="w-full flex justify-center pt-1 pb-1">
+                  <svg
+                    viewBox="0 0 200 160"
+                    className="w-40 sm:w-44 h-auto overflow-visible select-none pointer-events-none drop-shadow-sm"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
                   >
-                    <span>{opt}</span>
-                    {isAnswered && idx === currentQ.correctAnswer && (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                    )}
-                    {isAnswered && selectedOption === idx && idx !== currentQ.correctAnswer && (
-                      <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                    <defs>
+                      <linearGradient id="trophyCupGold" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#ffd84d" />
+                        <stop offset="45%" stopColor="#ffb326" />
+                        <stop offset="100%" stopColor="#f58e07" />
+                      </linearGradient>
+                      <linearGradient id="trophyRimHighlight" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#fff8cf" />
+                        <stop offset="100%" stopColor="#ffd242" />
+                      </linearGradient>
+                      <linearGradient id="trophyHandleGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#ffa71a" />
+                        <stop offset="100%" stopColor="#e07500" />
+                      </linearGradient>
+                      <linearGradient id="trophyPedestalTop" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#aa5a24" />
+                        <stop offset="100%" stopColor="#874114" />
+                      </linearGradient>
+                      <linearGradient id="trophyPedestalBottom" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#914717" />
+                        <stop offset="100%" stopColor="#6e330d" />
+                      </linearGradient>
+                      <linearGradient id="shootingRayPink" x1="0" y1="1" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#f48fb1" stopOpacity="0" />
+                        <stop offset="100%" stopColor="#f48fb1" />
+                      </linearGradient>
+                      <linearGradient id="shootingRayBlue" x1="0" y1="1" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#90caf9" stopOpacity="0" />
+                        <stop offset="100%" stopColor="#90caf9" />
+                      </linearGradient>
+                    </defs>
 
-            {/* Explanation box after answer */}
-            {isAnswered && (
-              <div className="p-3.5 rounded-2xl bg-orange-500/10 border border-orange-500/30 text-xs text-orange-200 text-left leading-relaxed animate-in fade-in duration-200">
-                <span className="font-bold text-orange-400">OPM Fact: </span>
-                {currentQ.explanation}
+                    {/* Shooting Star Rays to top right */}
+                    <path d="M 125 44 L 148 14" stroke="url(#shootingRayPink)" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
+                    <path d="M 134 72 L 168 45" stroke="url(#shootingRayBlue)" strokeWidth="2.5" strokeLinecap="round" opacity="0.9" />
+
+                    {/* Celebratory Pastel Sparkles (4-pointed stars) */}
+                    {/* Pink sparkle on top ray */}
+                    <path d="M 148 8 Q 148 14 154 14 Q 148 14 148 20 Q 148 14 142 14 Q 148 14 148 8 Z" fill="#f48fb1" />
+                    {/* Blue sparkle on lower ray */}
+                    <path d="M 168 39 Q 168 45 174 45 Q 168 45 168 51 Q 168 45 162 45 Q 168 45 168 39 Z" fill="#90caf9" />
+                    {/* Pale Yellow Sparkle top left */}
+                    <path d="M 46 26 Q 46 31 51 31 Q 46 31 46 36 Q 46 31 41 31 Q 46 31 46 26 Z" fill="#ffe082" />
+                    {/* Cyan Sparkle top left */}
+                    <path d="M 27 28 Q 27 31 30 31 Q 27 31 27 34 Q 27 31 24 31 Q 27 31 27 28 Z" fill="#b3e5fc" />
+                    {/* Pink Sparkle mid left */}
+                    <path d="M 46 64 Q 46 69 51 69 Q 46 69 46 74 Q 46 69 41 69 Q 46 69 46 64 Z" fill="#f48fb1" />
+                    {/* Mint Green Sparkle lower left */}
+                    <path d="M 36 86 Q 36 90 40 90 Q 36 90 36 94 Q 36 90 32 90 Q 36 90 36 86 Z" fill="#c8e6c9" />
+                    {/* Mint Green Sparkle mid right */}
+                    <path d="M 140 82 Q 140 85 143 85 Q 140 85 140 88 Q 140 85 137 85 Q 140 85 140 82 Z" fill="#c8e6c9" />
+                    {/* Pink Sparkle mid right */}
+                    <path d="M 172 73 Q 172 76 175 76 Q 172 76 172 79 Q 172 76 169 76 Q 172 76 172 73 Z" fill="#f48fb1" />
+                    {/* Light Blue Sparkle bottom center */}
+                    <path d="M 87 96 Q 87 99 90 99 Q 87 99 87 102 Q 87 99 84 99 Q 87 99 87 96 Z" fill="#b3e5fc" />
+
+                    {/* Trophy Left Handle */}
+                    <path d="M 68 32 C 42 32 42 62 70 62" stroke="url(#trophyHandleGradient)" strokeWidth="6.5" strokeLinecap="round" fill="none" />
+                    {/* Trophy Right Handle */}
+                    <path d="M 132 32 C 158 32 158 62 130 62" stroke="url(#trophyHandleGradient)" strokeWidth="6.5" strokeLinecap="round" fill="none" />
+
+                    {/* Trophy Base - Bottom Tier */}
+                    <rect x="76" y="80" width="48" height="11" rx="2.5" fill="url(#trophyPedestalBottom)" />
+                    {/* Trophy Base - Top Tier */}
+                    <rect x="83" y="71" width="34" height="10" rx="2" fill="url(#trophyPedestalTop)" />
+                    <rect x="88" y="74.5" width="24" height="3" rx="1.5" fill="#ba6f38" opacity="0.85" />
+
+                    {/* Trophy Stem */}
+                    <rect x="94" y="61" width="12" height="12" rx="2" fill="#e07d00" />
+                    <rect x="92" y="68" width="16" height="4" rx="2" fill="#ffb41f" />
+
+                    {/* Trophy Cup Body */}
+                    <path d="M 64 22 C 64 22 64 61 100 61 C 136 61 136 22 136 22 Z" fill="url(#trophyCupGold)" />
+                    {/* Cup Top Rim */}
+                    <ellipse cx="100" cy="22" rx="36" ry="6.5" fill="url(#trophyRimHighlight)" />
+                    <ellipse cx="100" cy="22" rx="32" ry="4.5" fill="#f58c00" opacity="0.3" />
+
+                    {/* Cup Specular Highlight curve */}
+                    <path d="M 70 26 C 70 26 70 50 92 56 C 78 50 75 34 75 26 Z" fill="#fff" opacity="0.35" />
+
+                    {/* Embossed Center Star on the cup */}
+                    <path
+                      d="M 100 31 L 103.8 39 L 112 40 L 106 46 L 107.5 54.5 L 100 50.2 L 92.5 54.5 L 94 46 L 88 40 L 96.2 39 Z"
+                      fill="#fff8cc"
+                      stroke="#ffb41f"
+                      strokeWidth="1.2"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+
+                {/* Celebration Heading (custom text, not copied from image) */}
+                <h3 className="text-2xl sm:text-[26px] font-black text-slate-800 tracking-tight mt-1 mb-1.5">
+                  Outstanding!
+                </h3>
+
+                {/* Subtext description (custom text, not copied from image) */}
+                <p className="text-xs sm:text-[13px] text-slate-500 font-medium leading-relaxed max-w-[240px] mx-auto mb-4">
+                  You solved all 5 questions correctly! Enter your email to claim your challenge rewards.
+                </p>
+
+                {/* Email Input Field & Orange Gradient Pill Button */}
+                <form onSubmit={handleClaimRewardSubmit} className="w-full space-y-3">
+                  <div className="w-full text-left">
+                    <input
+                      type="email"
+                      value={userEmail}
+                      onChange={(e) => {
+                        setUserEmail(e.target.value);
+                        if (emailError) setEmailError('');
+                      }}
+                      placeholder="Enter your email address..."
+                      required
+                      className="w-full px-4 py-2.5 rounded-full bg-slate-50 border border-slate-200 focus:border-amber-400 focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/30 transition-all text-center font-medium shadow-inner"
+                    />
+                    {emailError && (
+                      <p className="text-[11px] text-rose-500 font-bold mt-1 text-center">{emailError}</p>
+                    )}
+                  </div>
+
+                  {/* Vibrant Orange Gradient Pill Button matching image */}
+                  <button
+                    type="submit"
+                    className="w-full py-3 sm:py-3.5 px-6 rounded-full font-extrabold text-xs sm:text-sm tracking-wider text-white bg-gradient-to-b from-[#ffb400] to-[#ff6b00] hover:from-[#ffbe1a] hover:to-[#ff7711] shadow-[0_8px_20px_rgba(255,120,0,0.38)] transition-all transform active:scale-95 cursor-pointer uppercase"
+                  >
+                    CLAIM REWARD
+                  </button>
+                </form>
+              </div>
+            ) : (
+              /* Success State matching clean card design */
+              <div className="flex flex-col items-center py-2">
+                <div className="w-16 h-16 rounded-full bg-amber-50 border-2 border-amber-300 flex items-center justify-center text-3xl shadow-sm my-2">
+                  🏆
+                </div>
+
+                <h3 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight mt-1 mb-1">
+                  Reward Claimed!
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed max-w-[240px] mx-auto mb-4">
+                  We've sent your reward confirmation to:
+                  <span className="block font-bold text-amber-600 mt-1 break-all bg-amber-50 py-1 px-2.5 rounded-lg border border-amber-200/80">
+                    {userEmail}
+                  </span>
+                </p>
+
+                <button
+                  onClick={() => setShowRewardModal(false)}
+                  className="w-full py-3 px-6 rounded-full font-extrabold text-xs sm:text-sm tracking-wider text-white bg-gradient-to-b from-[#ffb400] to-[#ff6b00] hover:from-[#ffbe1a] hover:to-[#ff7711] shadow-[0_8px_20px_rgba(255,120,0,0.35)] transition-all transform active:scale-95 cursor-pointer uppercase mt-1"
+                >
+                  CONTINUE
+                </button>
               </div>
             )}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* PHASE 4: Quiz Results Screen */}
-        {phase === 'results' && (
-          <div className="w-full max-w-md bg-neutral-950/90 backdrop-blur-2xl border border-orange-500/40 rounded-3xl p-8 shadow-2xl flex flex-col items-center text-center gap-6 animate-in zoom-in-95 duration-300">
-            <div className="p-4 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-slate-950 shadow-[0_0_30px_rgba(249,115,22,0.6)]">
-              <Award className="w-10 h-10" />
-            </div>
+      {/* TRY AGAIN NEXT WEEK APPRECIATION MODAL (When user has at least 1 wrong answer) */}
+      {showTryAgainModal && quizCategoryData && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="relative w-full max-w-[320px] sm:max-w-[340px] bg-white rounded-[32px] sm:rounded-[36px] shadow-[0_20px_60px_-10px_rgba(0,0,0,0.4)] p-6 sm:p-7 pt-5 pb-7 text-center overflow-hidden border border-white/80 animate-in zoom-in-95 duration-250">
+            
+            {/* Close button */}
+            <button
+              onClick={() => setShowTryAgainModal(false)}
+              className="absolute top-3.5 right-3.5 p-1.5 rounded-full text-slate-300 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer z-20"
+              aria-label="Close modal"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
 
-            <div className="flex flex-col gap-1">
-              <span className="text-xs font-black uppercase tracking-widest text-orange-400">
-                QUIZ COMPLETED!
-              </span>
-              <h3 className="text-2xl sm:text-3xl font-black font-display text-white uppercase">
-                {score >= 400 ? 'OPM SUPERFAN' : score >= 250 ? 'CERTIFIED MUSIC GURU' : 'OPM ENTHUSIAST'}
+            <div className="flex flex-col items-center">
+              {/* Cute Smiling Mascot & Heart Badge Illustration matching reference */}
+              <div className="w-full flex justify-center pt-1 pb-1">
+                <svg
+                  viewBox="0 0 200 150"
+                  className="w-36 sm:w-40 h-auto overflow-visible select-none pointer-events-none drop-shadow-sm"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <defs>
+                    <linearGradient id="smileFaceGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#ffe082" />
+                      <stop offset="35%" stopColor="#ffd54f" />
+                      <stop offset="100%" stopColor="#ffb300" />
+                    </linearGradient>
+                    <linearGradient id="smileHighlight" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#ffffff" stopOpacity="0.5" />
+                      <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                    </linearGradient>
+                    <linearGradient id="smileHeartGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#ff5252" />
+                      <stop offset="100%" stopColor="#ff1744" />
+                    </linearGradient>
+                    <radialGradient id="smileCheekGrad">
+                      <stop offset="0%" stopColor="#ff8a80" stopOpacity="0.8" />
+                      <stop offset="100%" stopColor="#ff8a80" stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+
+                  {/* Celebratory Pastel Sparkles */}
+                  <path d="M 154 22 Q 154 28 160 28 Q 154 28 154 34 Q 154 28 148 28 Q 154 28 154 22 Z" fill="#f48fb1" />
+                  <path d="M 42 28 Q 42 33 47 33 Q 42 33 42 38 Q 42 33 37 33 Q 42 33 42 28 Z" fill="#ffe082" />
+                  <path d="M 28 85 Q 28 89 32 89 Q 28 89 28 93 Q 28 89 24 89 Q 28 89 28 85 Z" fill="#80deea" />
+                  <path d="M 172 74 Q 172 78 176 78 Q 172 78 172 82 Q 172 78 168 78 Q 172 78 172 74 Z" fill="#ffcc80" />
+                  <path d="M 150 110 Q 150 113 153 113 Q 150 113 150 116 Q 150 113 147 113 Q 150 113 150 110 Z" fill="#f48fb1" />
+
+                  {/* Soft Ground Shadow */}
+                  <ellipse cx="100" cy="122" rx="42" ry="7.5" fill="#e2e8f0" opacity="0.65" />
+
+                  {/* Smiley Main Head */}
+                  <circle cx="100" cy="72" r="46" fill="url(#smileFaceGrad)" stroke="#ff9800" strokeWidth="2.5" />
+
+                  {/* Top Specular Shine */}
+                  <ellipse cx="100" cy="40" rx="30" ry="12" fill="url(#smileHighlight)" />
+
+                  {/* Rosy Blush Cheeks */}
+                  <circle cx="72" cy="79" r="11" fill="url(#smileCheekGrad)" />
+                  <circle cx="128" cy="79" r="11" fill="url(#smileCheekGrad)" />
+
+                  {/* Happy Curved Eyes */}
+                  <path d="M 72 63 C 72 55.5 84 55.5 84 63" stroke="#374151" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+                  <path d="M 116 63 C 116 55.5 128 55.5 128 63" stroke="#374151" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+
+                  {/* Cheerful Open Smile Mouth */}
+                  <path d="M 80 75 Q 100 102 120 75" fill="#374151" />
+                  {/* Pink Tongue inside mouth */}
+                  <path d="M 89 85 Q 100 101 111 85 Q 100 89 89 85 Z" fill="#ff5252" />
+
+                  {/* Floating Loving Heart badge on lower right */}
+                  <g transform="translate(124, 76)">
+                    <circle cx="16" cy="16" r="15" fill="#fff" filter="drop-shadow(0 3px 6px rgba(0,0,0,0.12))" />
+                    <path d="M 16 23 C 16 23 8 18 8 13 C 8 10 10.5 8 13.5 8 C 15 8 16 9 16 9 C 16 9 17 8 18.5 8 C 21.5 8 24 10 24 13 C 24 18 16 23 16 23 Z" fill="url(#smileHeartGrad)" />
+                  </g>
+                </svg>
+              </div>
+
+              {/* Appreciation Heading */}
+              <h3 className="text-2xl sm:text-[26px] font-black text-slate-800 tracking-tight mt-1 mb-1">
+                Nice Effort!
               </h3>
-            </div>
 
-            <div className="w-full py-4 px-6 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-around font-mono">
-              <div className="flex flex-col">
-                <span className="text-xs text-slate-400 font-sans">FINAL SCORE</span>
-                <span className="text-2xl font-black text-orange-400">{score}</span>
+              {/* Score pill */}
+              <div className="inline-flex items-center space-x-1 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/90 text-amber-900 text-[11px] font-black uppercase tracking-wider mb-2">
+                <span>Score: {totalCorrect} / {quizCategoryData.questions.length}</span>
               </div>
-              <div className="w-[1px] h-8 bg-white/10" />
-              <div className="flex flex-col">
-                <span className="text-xs text-slate-400 font-sans">CATEGORY</span>
-                <span className="text-sm font-bold text-white capitalize">{selectedDifficulty}</span>
-              </div>
-            </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 w-full">
+              {/* Subtext Appreciation description */}
+              <p className="text-xs sm:text-[13px] text-slate-500 font-medium leading-relaxed max-w-[250px] mx-auto mb-5">
+                Thank you for playing this week's OPM Music Challenge! Don't worry—new questions and rewards will be ready for you next week.
+              </p>
+
+              {/* Vibrant Orange Gradient Pill Button */}
               <button
-                onClick={() => handleSelectCategory(selectedDifficulty)}
-                className="flex-1 py-3 px-4 rounded-xl bg-orange-500 hover:bg-orange-600 text-slate-950 font-black text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg"
+                onClick={() => setShowTryAgainModal(false)}
+                className="w-full py-3 sm:py-3.5 px-6 rounded-full font-extrabold text-xs sm:text-sm tracking-wider text-white bg-gradient-to-b from-[#ffb400] to-[#ff6b00] hover:from-[#ffbe1a] hover:to-[#ff7711] shadow-[0_8px_20px_rgba(255,120,0,0.38)] transition-all transform active:scale-95 cursor-pointer uppercase"
               >
-                <RotateCcw className="w-4 h-4" />
-                <span>Try Again</span>
-              </button>
-              <button
-                onClick={handleBackToCategories}
-                className="flex-1 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-black text-xs uppercase tracking-wider transition-all cursor-pointer border border-white/15"
-              >
-                Categories
+                TRY AGAIN NEXT WEEK
               </button>
             </div>
           </div>
-        )}
-      </div>
-
-      {/* Bottom Navigation Hints */}
-      <div className="relative z-10 w-full max-w-6xl flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-white/10">
-        <button
-          onClick={onGoToPrev}
-          aria-label="Scroll back to Top Artist"
-          className="hover:text-white transition-colors cursor-pointer flex items-center gap-1"
-        >
-          ↑ Scroll up for TOP ARTIST
-        </button>
-
-        <span className="text-[11px] text-slate-300 font-medium hidden sm:inline">
-          MusicMax Interactive Platform
-        </span>
-
-        <button
-          onClick={onGoToNext}
-          aria-label="Scroll down to Directory Map"
-          className="hover:text-white transition-colors cursor-pointer flex items-center gap-1"
-        >
-          Scroll down for DIRECTORY ↓
-        </button>
-      </div>
+        </div>
+      )}
     </div>
   );
 };
