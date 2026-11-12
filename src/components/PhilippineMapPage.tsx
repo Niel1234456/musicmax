@@ -29,6 +29,7 @@ import {
   getPerformancePinList,
   CITY_COORDINATES
 } from '../data/opmPerformanceCities';
+import { getArtistAvatar } from '../utils/artistAvatars';
 
 export type MapStyleOption = 'terrain' | 'roadmap' | 'hybrid';
 
@@ -95,6 +96,8 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
     cityName: string;
     regionGroup: string;
     artists: string[];
+    artistDetails: Array<{ id: string; name: string; type: 'Group' | 'Solo'; avatar: string }>;
+    primaryAvatar: string;
     coords: { lat: number; lng: number };
   } | null>(null);
 
@@ -107,8 +110,11 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
   // Map style (Default: Terrain)
   const [mapStyle, setMapStyle] = useState<MapStyleOption>('terrain');
 
-  // Sidebar visibility
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Sidebar visibility (initially closed while hero overlay is active)
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Retained Hero Overview Glassmorphism overlay state (as referenced in image_182fff40.png)
+  const [showHeroOverlay, setShowHeroOverlay] = useState(true);
 
   // Map unlock state
   const [isMapUnlocked, setIsMapUnlocked] = useState(true);
@@ -163,18 +169,24 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
       regionGroup: 'Metro Manila' | 'Luzon' | 'Visayas' | 'Mindanao';
       coords: { lat: number; lng: number };
       artists: string[];
+      artistDetails: Array<{ id: string; name: string; type: 'Group' | 'Solo'; avatar: string }>;
+      primaryAvatar: string;
     }> = {};
 
     pins.forEach(pin => {
+      const avatar = getArtistAvatar(pin.artistId, pin.artistName, pin.artistType);
       if (!cityMap[pin.cityName]) {
         cityMap[pin.cityName] = {
           cityName: pin.cityName,
           regionGroup: pin.regionGroup,
           coords: pin.coords,
-          artists: [pin.artistName]
+          artists: [pin.artistName],
+          artistDetails: [{ id: pin.artistId, name: pin.artistName, type: pin.artistType, avatar }],
+          primaryAvatar: avatar
         };
       } else if (!cityMap[pin.cityName].artists.includes(pin.artistName)) {
         cityMap[pin.cityName].artists.push(pin.artistName);
+        cityMap[pin.cityName].artistDetails.push({ id: pin.artistId, name: pin.artistName, type: pin.artistType, avatar });
       }
     });
 
@@ -208,13 +220,56 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
     }
   }, []);
 
+  // Handle Explore Interactive Map: dismiss overlay, pan center to Philippines, and zoom in slightly
+  const handleExploreInteractiveMap = useCallback(() => {
+    setShowHeroOverlay(false);
+    setSidebarOpen(true);
+    // Smoothly pan camera to center of Philippines and zoom in
+    setCameraTarget({
+      lat: 12.8000,
+      lng: 122.0000,
+      zoom: 6.8,
+      timestamp: Date.now()
+    });
+  }, []);
+
+  // Handle toggling Hometown Map overview
+  const handleToggleHometownMap = useCallback(() => {
+    setShowHeroOverlay(prev => {
+      const next = !prev;
+      if (next) {
+        setSidebarOpen(false);
+        // Shift map camera west so the Philippines is positioned cleanly on the right half, slightly zoomed in
+        setCameraTarget({
+          lat: 12.6000,
+          lng: 114.2000,
+          zoom: 6.2,
+          timestamp: Date.now()
+        });
+      } else {
+        setSidebarOpen(true);
+        setCameraTarget({
+          lat: 12.8000,
+          lng: 122.0000,
+          zoom: 6.8,
+          timestamp: Date.now()
+        });
+      }
+      return next;
+    });
+  }, []);
+
   // Handle Reset View
   const handleResetView = () => {
     setSelectedArtistId('ALL');
     setSelectedIsland('ALL');
     setArtistTypeFilter('ALL');
     setActivePinCity(null);
-    setCameraTarget({ lat: 12.7000, lng: 122.0000, zoom: 6.5, timestamp: Date.now() });
+    if (showHeroOverlay) {
+      setCameraTarget({ lat: 12.6000, lng: 114.2000, zoom: 6.2, timestamp: Date.now() });
+    } else {
+      setCameraTarget({ lat: 12.8000, lng: 122.0000, zoom: 6.8, timestamp: Date.now() });
+    }
   };
 
   // Jump to specific island
@@ -249,21 +304,40 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
       {/* Main Map Viewport */}
       <div className="relative flex-1 w-full h-full overflow-hidden">
         
-        {/* Top Controls Bar */}
-        <div className="absolute top-4 right-4 z-20 flex flex-wrap items-center justify-end gap-2 max-w-[calc(100vw-2rem)]">
+        {/* Top Controls Bar - Disabled and unclickable until user clicks Explore Interactive Map */}
+        <div className={`absolute top-4 right-4 z-20 flex flex-wrap items-center justify-end gap-2 max-w-[calc(100vw-2rem)] transition-all duration-300 ${
+          showHeroOverlay
+            ? 'pointer-events-none opacity-40 select-none grayscale cursor-not-allowed'
+            : 'pointer-events-auto opacity-100 select-auto'
+        }`}>
           
           {/* Active Artist Quick Indicator */}
           {activeArtistObj && (
-            <div className="flex items-center gap-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white px-3 py-1.5 rounded-2xl shadow-xl font-bold text-xs">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{activeArtistObj.name} ({activeArtistObj.totalPerformances} cities)</span>
-              <button 
-                onClick={() => setSelectedArtistId('ALL')}
-                className="ml-1 p-0.5 rounded-full hover:bg-white/20 transition-colors"
-                title="Show all artists"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+            <div className="flex flex-col gap-1 bg-gradient-to-r from-orange-500 to-amber-500 text-white px-3 py-1.5 rounded-2xl shadow-xl text-xs max-w-sm">
+              <div className="flex items-center justify-between gap-2 font-bold">
+                <div className="flex items-center gap-2 truncate">
+                  <div className="w-5 h-5 rounded-full overflow-hidden border border-white/80 shrink-0 bg-slate-950 shadow-xs">
+                    <img 
+                      src={getArtistAvatar(activeArtistObj.id, activeArtistObj.name, activeArtistObj.type)} 
+                      alt={activeArtistObj.name} 
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <span className="truncate">{activeArtistObj.name} ({activeArtistObj.totalPerformances} cities)</span>
+                </div>
+                <button 
+                  onClick={() => setSelectedArtistId('ALL')}
+                  className="p-0.5 rounded-full hover:bg-white/20 transition-colors shrink-0"
+                  title="Show all artists"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              {activeArtistObj.notes && (
+                <div className="text-[10px] text-amber-100/90 font-medium italic border-t border-white/20 pt-1 leading-snug">
+                  Note: {activeArtistObj.notes}
+                </div>
+              )}
             </div>
           )}
 
@@ -303,8 +377,8 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
 
           {/* Region Jump Navigator */}
           <div className="flex items-center gap-1 bg-white/85 backdrop-blur-md border border-white/70 p-1 rounded-2xl shadow-xl">
-            <span className="text-[10px] font-extrabold text-slate-700 uppercase tracking-wider px-2">Region:</span>
-            {(['Metro Manila', 'Luzon', 'Visayas', 'Mindanao'] as const).map(reg => (
+            <span className="text-[10px] font-black text-slate-700 uppercase tracking-wider px-2">JUMP:</span>
+            {(['Luzon', 'Visayas', 'Mindanao'] as const).map(reg => (
               <button
                 key={reg}
                 onClick={() => handleJumpToIsland(reg)}
@@ -327,18 +401,34 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
               <span>Reset</span>
             </button>
           </div>
+
+          {/* Hometown Map Info Button to toggle/reopen the reference hero panel */}
+          <button
+            onClick={handleToggleHometownMap}
+            className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer shadow-xl flex items-center gap-1.5 backdrop-blur-md ${
+              showHeroOverlay
+                ? 'bg-orange-500 text-white shadow-orange-500/30'
+                : 'bg-white/95 hover:bg-white text-slate-800 hover:text-orange-600 border border-white/90'
+            }`}
+            title="Toggle Hometown Map Overview Card"
+          >
+            <Compass className="w-3.5 h-3.5 text-orange-500" />
+            <span>Hometown Map</span>
+          </button>
         </div>
 
         {/* Full Interactive Google Map Container */}
-        <div className="absolute inset-0 w-full h-full bg-slate-900">
+        <div className={`absolute inset-0 w-full h-full bg-slate-900 transition-all duration-700 ease-out ${
+          showHeroOverlay ? 'filter blur-[2px] scale-[1.01] pointer-events-none' : 'filter-none pointer-events-auto'
+        }`}>
           <APIProvider apiKey={apiKey}>
             <Map
               key={mapStyle}
-              defaultCenter={{ lat: 12.2000, lng: 117.8000 }}
+              defaultCenter={{ lat: 12.6000, lng: 114.2000 }}
               defaultZoom={6.2}
               minZoom={5.0}
               maxZoom={20}
-              gestureHandling={isMapUnlocked ? "greedy" : "none"}
+              gestureHandling={showHeroOverlay ? "none" : (isMapUnlocked ? "greedy" : "none")}
               mapTypeId={mapStyle}
               mapId="TUNOG_PINAS_PERFORMANCE_MAP"
               internalUsageAttributionIds={["gmp_mcp_codeassist_v1_aistudio"]}
@@ -387,13 +477,23 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
                         )}
 
                         {/* Outer Glow Ring */}
-                        <div className={`p-1.5 rounded-full shadow-xl border-2 border-white flex items-center justify-center transition-all ${
+                        <div className={`p-1 rounded-full shadow-2xl border-2 border-white flex items-center justify-center transition-all ${
                           isSelected 
-                            ? 'bg-gradient-to-br from-amber-400 to-orange-600 ring-4 ring-orange-400 scale-125' 
+                            ? 'bg-gradient-to-br from-amber-400 to-orange-600 ring-4 ring-orange-400 scale-125 z-50' 
                             : 'bg-gradient-to-br from-amber-500 via-orange-500 to-orange-600 group-hover:ring-2 group-hover:ring-amber-300'
                         }`}>
-                          <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-950/90 flex items-center justify-center text-amber-400 font-black text-[10px]">
-                            🎵
+                          <div className="relative w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-slate-950 overflow-hidden shrink-0 border border-white/80 shadow-md flex items-center justify-center">
+                            <img 
+                              src={pin.primaryAvatar} 
+                              alt={pin.artists[0]} 
+                              className="w-full h-full object-cover rounded-full"
+                              loading="lazy"
+                            />
+                            {pin.artists.length > 1 && (
+                              <span className="absolute -bottom-0.5 -right-0.5 px-1 py-0.2 rounded-full bg-orange-600 border border-white text-white text-[8px] font-black shadow-md leading-none">
+                                +{pin.artists.length}
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -446,13 +546,15 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
                 </div>
                 
                 <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto custom-orange-scroll pr-1">
-                  {activePinCity.artists.map(artName => (
+                  {activePinCity.artistDetails.map(art => (
                     <span 
-                      key={artName}
-                      className="px-2.5 py-1 rounded-xl bg-slate-900 border border-orange-500/30 text-slate-100 text-xs font-bold hover:border-orange-400 transition-colors flex items-center gap-1"
+                      key={art.id}
+                      className="px-2.5 py-1 rounded-xl bg-slate-900 border border-orange-500/30 text-slate-100 text-xs font-bold hover:border-orange-400 transition-colors flex items-center gap-2"
                     >
-                      <Sparkles className="w-2.5 h-2.5 text-amber-400" />
-                      <span>{artName}</span>
+                      <div className="w-4 h-4 rounded-full overflow-hidden border border-amber-400/80 shrink-0 bg-slate-950">
+                        <img src={art.avatar} alt={art.name} className="w-full h-full object-cover rounded-full" />
+                      </div>
+                      <span>{art.name}</span>
                     </span>
                   ))}
                 </div>
@@ -461,8 +563,49 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
           )}
         </div>
 
+        {/* Retained Philippine Regional Artist Hometown Map Hero Glassmorphic Left Half Panel (Reference: image_1e02d2db.png) */}
+        <div 
+          className={`absolute top-0 bottom-0 left-0 w-full lg:w-1/2 z-30 bg-white/40 backdrop-blur-3xl border-r border-white/60 shadow-[20px_0_60px_rgba(0,0,0,0.12)] px-8 sm:px-14 lg:px-20 py-12 flex flex-col justify-center transition-transform duration-500 ease-in-out ${
+            showHeroOverlay ? 'translate-x-0 pointer-events-auto' : '-translate-x-full pointer-events-none'
+          }`}
+        >
+          {/* Minimize / Close button */}
+          <button
+            onClick={handleExploreInteractiveMap}
+            className="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-900/10 hover:bg-slate-900/20 text-slate-700 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+            title="Minimize overview and explore map"
+          >
+            <X className="w-4 h-4" />
+          </button>
+
+          {/* Pill Badge */}
+          <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-white text-[#ea580c] font-black text-xs sm:text-[13px] tracking-wider uppercase shadow-xs w-fit mb-6">
+            TUNOG PINAS REGIONAL MUSIC MAP
+          </div>
+
+          {/* Main Title */}
+          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-[54px] font-black text-[#0f172a] tracking-tight leading-[1.08] font-display mb-5">
+            Philippine Regional Artist<br className="hidden sm:inline" /> Hometown Map
+          </h2>
+
+          {/* Subtitle / Paragraph */}
+          <p className="text-sm sm:text-base md:text-[17px] text-[#334155] font-medium leading-relaxed max-w-lg mb-8">
+            Locate exact artist hometowns, birthplaces, and municipal origins across Luzon, Visayas, and Mindanao. Discover the roots of your favorite Filipino solo artists and bands.
+          </p>
+
+          {/* Explore Interactive Map CTA Button */}
+          <button
+            onClick={handleExploreInteractiveMap}
+            className="inline-flex items-center gap-3 px-7 sm:px-8 py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-sm sm:text-base shadow-[0_12px_28px_rgba(234,88,12,0.45)] hover:shadow-[0_16px_36px_rgba(234,88,12,0.6)] transition-all duration-300 hover:scale-[1.03] active:scale-95 cursor-pointer w-fit"
+          >
+            <Compass className="w-5 h-5 shrink-0" />
+            <span>Explore Interactive Map</span>
+            <ChevronRight className="w-5 h-5 ml-0.5 shrink-0" />
+          </button>
+        </div>
+
         {/* Quick Re-open Sidebar Button */}
-        {!sidebarOpen && (
+        {!sidebarOpen && !showHeroOverlay && (
           <button
             onClick={() => setSidebarOpen(true)}
             className="absolute top-4 left-4 z-20 px-4 py-2.5 rounded-2xl bg-slate-950/90 backdrop-blur-md border border-orange-500/40 text-white text-xs font-bold shadow-xl flex items-center gap-2 hover:bg-slate-900 hover:border-orange-400 transition-all cursor-pointer"
@@ -475,7 +618,7 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
         {/* Floating Explorer Sidebar */}
         <div 
           className={`absolute top-4 left-4 bottom-4 z-20 w-80 sm:w-96 bg-slate-950/95 backdrop-blur-2xl border border-slate-800 rounded-3xl shadow-2xl flex flex-col transition-all duration-300 overflow-hidden text-slate-100 ${
-            sidebarOpen ? 'translate-x-0 opacity-100 pointer-events-auto' : '-translate-x-[120%] opacity-0 pointer-events-none'
+            sidebarOpen && !showHeroOverlay ? 'translate-x-0 opacity-100 pointer-events-auto' : '-translate-x-[120%] opacity-0 pointer-events-none'
           }`}
         >
           {/* Sidebar Header */}
@@ -503,6 +646,18 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
+
+            {/* Quick Hometown Map Intro Reopen Button */}
+            <button
+              onClick={handleToggleHometownMap}
+              className="px-3 py-1.5 rounded-xl bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/30 text-orange-400 hover:text-orange-300 text-xs font-bold transition-all flex items-center justify-between cursor-pointer"
+            >
+              <div className="flex items-center gap-1.5">
+                <Compass className="w-3.5 h-3.5" />
+                <span>View Hometown Map Overview</span>
+              </div>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
 
             {/* Search Input */}
             <div className="relative">
@@ -614,20 +769,28 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase ${
-                          artist.type === 'Group' 
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' 
-                            : 'bg-orange-500/20 text-orange-300 border border-orange-500/40'
-                        }`}>
-                          {artist.type}
-                        </span>
-                        <h4 className={`text-xs font-extrabold ${isSelected ? 'text-amber-400' : 'text-white'}`}>
-                          {artist.name}
-                        </h4>
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-full overflow-hidden border border-orange-500/60 shrink-0 bg-slate-950 shadow-md">
+                          <img 
+                            src={getArtistAvatar(artist.id, artist.name, artist.type)} 
+                            alt={artist.name} 
+                            className="w-full h-full object-cover rounded-full"
+                            loading="lazy"
+                          />
+                        </div>
+                        <div>
+                          <h4 className={`text-xs font-extrabold ${isSelected ? 'text-amber-400' : 'text-white'}`}>
+                            {artist.name}
+                          </h4>
+                          <span className={`text-[9px] font-black uppercase ${
+                            artist.type === 'Group' ? 'text-amber-300/90' : 'text-orange-300/90'
+                          }`}>
+                            {artist.type}
+                          </span>
+                        </div>
                       </div>
 
-                      <span className="text-[10px] font-extrabold text-orange-400 bg-orange-950/80 border border-orange-800/80 px-2 py-0.5 rounded-lg flex items-center gap-1">
+                      <span className="text-[10px] font-extrabold text-orange-400 bg-orange-950/80 border border-orange-800/80 px-2 py-0.5 rounded-lg flex items-center gap-1 shrink-0">
                         <MapPin className="w-2.5 h-2.5" />
                         <span>{artist.totalPerformances} Cities</span>
                       </span>
@@ -656,6 +819,12 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded
                         </span>
                       )}
                     </div>
+
+                    {artist.notes && (
+                      <p className="text-[10px] text-amber-300/80 italic bg-amber-950/30 border border-amber-900/30 rounded-lg px-2 py-1 line-clamp-2">
+                        {artist.notes}
+                      </p>
+                    )}
                   </div>
                 );
               })
