@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, ArrowRight } from 'lucide-react';
+import { X } from 'lucide-react';
 import confirmationBg from '../assets/images/public/confirmation.jpg';
 
 // Eagerly preload into the browser cache as soon as the module loads
@@ -107,10 +107,9 @@ export const SubscribeModal: React.FC<SubscribeModalProps> = ({ isOpen, onClose,
 
             <button
               type="submit"
-              className="w-full mt-2 py-3.5 px-6 bg-[#ff5500] hover:bg-[#e04b00] active:scale-[0.99] text-white font-bold text-sm rounded-2xl transition-all shadow-md shadow-orange-500/20 flex items-center justify-center gap-2 group cursor-pointer"
+              className="w-full mt-2 py-3.5 px-6 bg-[#ea580c] hover:bg-[#c2410c] active:scale-[0.99] text-white font-bold text-sm rounded-2xl transition-all shadow-md shadow-orange-500/20 flex items-center justify-center cursor-pointer"
             >
               <span>Submit</span>
-              <ArrowRight className="w-5 h-5 text-white group-hover:translate-x-1 transition-transform shrink-0" />
             </button>
           </form>
         </div>

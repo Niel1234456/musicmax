@@ -48,6 +48,17 @@ export const Navbar: React.FC<NavbarProps> = ({
     setSubscribeSuccess(true);
   };
 
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  React.useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   const navLinks = [
     { id: 'hero', label: 'HOME', index: 0 },
     { id: 'card-swap-page', label: 'TOP ARTIST', index: 1 },
@@ -58,7 +69,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       {/* Top Header Navigation Bar */}
-      <header className="fixed top-0 left-0 right-0 z-[999] px-6 sm:px-10 py-3 sm:py-4 bg-transparent flex items-center justify-between transition-all duration-300">
+      <header className={`fixed top-0 left-0 right-0 z-[999] px-6 sm:px-10 py-3 sm:py-4 flex items-center justify-between transition-all duration-300 ${
+        isScrolled
+          ? 'bg-neutral-950/80 backdrop-blur-md border-b border-white/10 shadow-lg shadow-black/40'
+          : 'bg-transparent'
+      }`}>
         {/* Brand Logo */}
         <div 
           onClick={() => onNavigate('hero')}
@@ -82,10 +97,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 key={link.id}
                 onClick={() => onNavigate(link.id)}
-                className={`relative px-2.5 py-1 text-xs sm:text-sm font-[200] tracking-wider uppercase transition-all duration-300 cursor-pointer ${
+                className={`relative px-2.5 py-1 text-xs sm:text-sm font-[400] tracking-wider uppercase transition-all duration-300 cursor-pointer ${
                   isActive
-                    ? 'text-orange-500 drop-shadow-[0_0_12px_rgba(249,115,22,0.6)] scale-105'
-                    : 'text-white/70 hover:text-white hover:scale-105'
+                    ? 'text-orange-500 drop-shadow-[0_0_12px_rgba(249,115,22,0.6)] scale-105 font-[500]'
+                    : 'text-white/80 hover:text-white hover:scale-105'
                 }`}
               >
                 {link.label}
@@ -99,25 +114,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Contact Us Action Item */}
           <button
             onClick={() => setShowContactModal(true)}
-            className="px-2.5 py-1 text-xs sm:text-sm font-[200] tracking-wider uppercase text-white/70 hover:text-white transition-all duration-300 cursor-pointer"
+            className="px-2.5 py-1 text-xs sm:text-sm font-[400] tracking-wider uppercase text-white/80 hover:text-white transition-all duration-300 cursor-pointer"
           >
             CONTACT US
-          </button>
-
-          {/* Subscribe Button */}
-          <button
-            onClick={() => {
-              if (onOpenSubscribe) {
-                onOpenSubscribe();
-              } else {
-                setSubscribeSuccess(false);
-                setSubscribeData({ name: '', email: '', agreeTerms: false });
-                setShowSubscribeModal(true);
-              }
-            }}
-            className="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-[200] tracking-wider uppercase bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 shadow-[0_0_15px_rgba(249,115,22,0.4)] hover:shadow-[0_0_20px_rgba(249,115,22,0.7)] transition-all duration-300 hover:scale-105 cursor-pointer border border-white/40"
-          >
-            SUBSCRIBE
           </button>
         </nav>
       </header>

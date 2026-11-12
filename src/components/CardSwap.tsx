@@ -324,11 +324,11 @@ export const ItemCard = ({ item }: { item: CardSwapItem }) => {
       )}
       {/* Subtle top scrim to guarantee text legibility over any photo */}
       {artistName && (
-        <div className="pointer-events-none absolute top-0 inset-x-0 h-20 bg-gradient-to-b from-black/50 via-black/20 to-transparent z-[5]" />
+        <div className="pointer-events-none absolute top-0 inset-x-0 h-16 bg-gradient-to-b from-black/60 via-black/20 to-transparent z-[5]" />
       )}
       {artistName && (
-        <div className="absolute top-3.5 left-3.5 sm:left-4 z-10 flex items-center max-w-[calc(100%-28px)]">
-          <span className="overflow-hidden text-[14px] sm:text-[15px] leading-tight font-semibold tracking-[-0.01em] text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] text-ellipsis whitespace-nowrap">
+        <div className="absolute top-2.5 left-3.5 sm:top-3 sm:left-4 z-10 flex items-center max-w-[calc(100%-24px)]">
+          <span className="overflow-hidden text-[13px] sm:text-[14px] leading-tight font-bold uppercase tracking-wider text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] text-ellipsis whitespace-nowrap">
             {artistName}
           </span>
         </div>

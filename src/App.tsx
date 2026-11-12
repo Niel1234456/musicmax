@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { gsap } from 'gsap';
-import { ArrowRight } from 'lucide-react';
 
 import mxLogoImg from './assets/images/public/MX logo - alt2 1.png';
 import { PhilippineMapPage } from './components/PhilippineMapPage';
@@ -14,10 +13,8 @@ import { SubscribeModal } from './components/SubscribeModal';
 const SECTION_IDS = ['hero', 'card-swap-page', 'mini-games', 'ph-map'];
 
 export default function App() {
-  // Active section index for dynamic vertical page scrolling up and down (0 = Hero, 1 = CardSwap, 2 = Map)
+  // Active section index for navigation indicator (0 = Hero, 1 = CardSwap, 2 = MiniGames, 3 = Map)
   const [activeIndex, setActiveIndex] = useState(0);
-  const isAnimatingRef = useRef(false);
-  const touchStartYRef = useRef(0);
 
   // Subscribe modal control state
   const [showSubscribeModal, setShowSubscribeModal] = useState(false);
@@ -74,107 +71,44 @@ export default function App() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Jump to section index
-  const goToSectionIndex = useCallback((index: number) => {
-    const nextIndex = Math.max(0, Math.min(SECTION_IDS.length - 1, index));
-    if (nextIndex === activeIndex) return;
-    
-    isAnimatingRef.current = true;
-    setActiveIndex(nextIndex);
-    
-    setTimeout(() => {
-      isAnimatingRef.current = false;
-    }, 750);
-  }, [activeIndex]);
-
+  // Smooth scroll to target section
   const scrollToSection = useCallback((id: string) => {
-    const idx = SECTION_IDS.indexOf(id);
-    if (idx !== -1) {
-      goToSectionIndex(idx);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [goToSectionIndex]);
+  }, []);
 
-  // Dynamic Vertical Scroll Controller (Wheel, Touch Swipe, Keyboard Arrows)
+  const goToSectionIndex = useCallback((index: number) => {
+    const targetId = SECTION_IDS[index];
+    if (targetId) {
+      scrollToSection(targetId);
+    }
+  }, [scrollToSection]);
+
+  // Scroll spy to highlight active section in navbar as user statically scrolls
   useEffect(() => {
-    const handleWheel = (e: WheelEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target) {
-        const scrollableParent = target.closest('.custom-orange-scroll, .custom-scroll, [role="dialog"], input, textarea');
-        if (scrollableParent) {
-          const { scrollTop, scrollHeight, clientHeight } = scrollableParent;
-          const isAtTop = scrollTop <= 0;
-          const isAtBottom = scrollTop + clientHeight >= scrollHeight - 2;
-
-          if ((e.deltaY > 0 && !isAtBottom) || (e.deltaY < 0 && !isAtTop)) {
-            return;
+    const handleScroll = () => {
+      const scrollPosition = window.scrollY + window.innerHeight * 0.35;
+      for (let i = SECTION_IDS.length - 1; i >= 0; i--) {
+        const el = document.getElementById(SECTION_IDS[i]);
+        if (el) {
+          const top = el.offsetTop;
+          if (scrollPosition >= top) {
+            setActiveIndex(i);
+            break;
           }
         }
       }
-
-      e.preventDefault();
-
-      if (isAnimatingRef.current) return;
-
-      if (e.deltaY > 20) {
-        // Scroll DOWN -> Next Section
-        if (activeIndex < SECTION_IDS.length - 1) {
-          goToSectionIndex(activeIndex + 1);
-        }
-      } else if (e.deltaY < -20) {
-        // Scroll UP -> Previous Section
-        if (activeIndex > 0) {
-          goToSectionIndex(activeIndex - 1);
-        }
-      }
     };
 
-    const handleTouchStart = (e: TouchEvent) => {
-      touchStartYRef.current = e.touches[0].clientY;
-    };
-
-    const handleTouchEnd = (e: TouchEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && target.closest('.custom-orange-scroll, [role="dialog"], #card-swap-page')) {
-        return;
-      }
-
-      const touchEndY = e.changedTouches[0].clientY;
-      const deltaY = touchStartYRef.current - touchEndY;
-
-      if (Math.abs(deltaY) > 40 && !isAnimatingRef.current) {
-        if (deltaY > 0 && activeIndex < SECTION_IDS.length - 1) {
-          goToSectionIndex(activeIndex + 1);
-        } else if (deltaY < 0 && activeIndex > 0) {
-          goToSectionIndex(activeIndex - 1);
-        }
-      }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (['ArrowDown', 'PageDown'].includes(e.key)) {
-        e.preventDefault();
-        goToSectionIndex(activeIndex + 1);
-      } else if (['ArrowUp', 'PageUp'].includes(e.key)) {
-        e.preventDefault();
-        goToSectionIndex(activeIndex - 1);
-      }
-    };
-
-    window.addEventListener('wheel', handleWheel, { passive: false });
-    window.addEventListener('touchstart', handleTouchStart, { passive: true });
-    window.addEventListener('touchend', handleTouchEnd, { passive: true });
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.removeEventListener('wheel', handleWheel);
-      window.removeEventListener('touchstart', handleTouchStart);
-      window.removeEventListener('touchend', handleTouchEnd);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [activeIndex, goToSectionIndex]);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   return (
-    <div className="h-screen w-full bg-[#180803] text-slate-100 flex flex-col selection:bg-amber-500 selection:text-white overflow-hidden relative">
+    <div className="min-h-screen w-full bg-[#180803] text-slate-100 flex flex-col selection:bg-amber-500 selection:text-white relative">
       {/* Primary Global Background Image */}
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none bg-[#180803]">
         <img 
@@ -209,30 +143,23 @@ export default function App() {
         onClose={() => setShowSubscribeModal(false)} 
       />
 
-      {/* Top Header Navigation Bar (Only on Home Page) */}
-      {activeIndex === 0 && (
-        <Navbar 
-          activeIndex={activeIndex} 
-          isIntroComplete={isIntroComplete}
-          headerLogoRef={headerLogoRef}
-          onNavigate={(id) => scrollToSection(id)} 
-          onOpenSubscribe={() => setShowSubscribeModal(true)}
-        />
-      )}
+      {/* Top Header Navigation Bar (Persistent on all pages) */}
+      <Navbar 
+        activeIndex={activeIndex} 
+        isIntroComplete={isIntroComplete}
+        headerLogoRef={headerLogoRef}
+        onNavigate={(id) => scrollToSection(id)} 
+      />
 
-      {/* Full-Page Dynamic Vertical Scroll Viewport */}
-      <main className="relative flex-1 w-full h-screen overflow-hidden bg-transparent">
-        <div 
-          className="w-full h-full transition-transform duration-700 cubic-bezier(0.65, 0, 0.35, 1) will-change-transform flex flex-col"
-          style={{ transform: `translate3d(0, -${activeIndex * 100}vh, 0)` }}
+      {/* Static Natural Scrolling Document Flow */}
+      <main className="relative w-full flex flex-col bg-transparent">
+        {/* Section 0: Hero Section (Home Page) */}
+        <section 
+          id="hero" 
+          className="min-h-screen w-full flex flex-col justify-between px-6 lg:px-12 pt-4 pb-12 sm:pt-6 sm:pb-16 text-slate-900 bg-transparent relative"
         >
-          {/* Section 0: Hero Section (Home Page) */}
-          <section 
-            id="hero" 
-            className="h-screen w-full shrink-0 flex flex-col justify-between px-6 lg:px-12 pt-4 pb-8 sm:pt-6 sm:pb-12 text-slate-900 bg-transparent relative"
-          >
-            {/* Spacer for top fixed navbar */}
-            <div className="w-full max-w-7xl mx-auto pt-16 sm:pt-20" />
+          {/* Spacer for top fixed navbar */}
+          <div className="w-full max-w-7xl mx-auto pt-16 sm:pt-20" />
 
             {/* Main Hero Content - Centered */}
             <div className="max-w-7xl mx-auto w-full relative z-10 flex flex-col items-center text-center gap-5 sm:gap-7 my-auto pb-6 sm:pb-12 px-2">
@@ -279,51 +206,49 @@ export default function App() {
                 A new home for Filipino music. Discover rising artists, unforgettable live experiences, regional sounds, and everything happening across the Philippine music landscape.
               </p>
 
-              {/* Action Buttons Group (SUBSCRIBE & EXPLORE) directly after second title sentence */}
+              {/* Action Buttons Group directly after second title sentence */}
               <div className={`flex flex-wrap items-center justify-center gap-4 sm:gap-5 mt-2 sm:mt-4 transition-all duration-1000 delay-500 ${
                 isSentenceOneComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
               }`}>
                 <button
                   onClick={() => setShowSubscribeModal(true)}
-                  className="px-8 py-3.5 rounded-full font-extrabold text-xs sm:text-sm tracking-wider uppercase bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 shadow-[0_0_25px_rgba(249,115,22,0.5)] hover:shadow-[0_0_35px_rgba(249,115,22,0.8)] transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer border border-white/50 flex items-center gap-2"
+                  className="px-8 py-3.5 rounded-full font-extrabold text-xs sm:text-sm tracking-wider uppercase bg-white hover:bg-[#c2410c] text-[#c2410c] hover:text-white border border-white hover:border-[#c2410c] shadow-[0_10px_25px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_30px_rgba(194,65,12,0.45)] transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
                 >
-                  <span>SUBSCRIBE</span>
+                  SUBSCRIBE
                 </button>
 
                 <button
-                  onClick={() => goToSectionIndex(1)}
-                  className="px-8 py-3.5 rounded-full font-extrabold text-xs sm:text-sm tracking-wider uppercase bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border border-white/30 hover:border-white/60 shadow-lg hover:shadow-white/20 transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer flex items-center gap-2.5 group"
+                  onClick={() => scrollToSection('card-swap-page')}
+                  className="px-8 py-3.5 rounded-full font-extrabold text-xs sm:text-sm tracking-wider uppercase bg-white hover:bg-[#c2410c] text-[#c2410c] hover:text-white border border-white hover:border-[#c2410c] shadow-[0_10px_25px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_30px_rgba(194,65,12,0.45)] transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
                 >
-                  <span>EXPLORE</span>
-                  <ArrowRight className="w-4 h-4 text-orange-400 group-hover:translate-x-1 transition-transform" />
+                  EXPLORE
                 </button>
               </div>
             </div>
           </section>
 
-          {/* Section 1: Interactive 3D CardSwap Spotlight Page */}
-          <section id="card-swap-page" className="h-screen w-full shrink-0 relative overflow-hidden bg-black border-t border-orange-500/20">
+          {/* Section 1: Spotlight Page */}
+          <section id="card-swap-page" className="min-h-screen w-full relative bg-transparent border-t border-white/10">
             <CardSwapPage 
               isActivePage={activeIndex === 1}
-              onGoToNext={() => goToSectionIndex(2)} 
-              onGoToPrev={() => goToSectionIndex(0)} 
+              onGoToNext={() => scrollToSection('mini-games')} 
+              onGoToPrev={() => scrollToSection('hero')} 
             />
           </section>
 
           {/* Section 2: Interactive OPM Mini Games Page */}
-          <section id="mini-games" className="h-screen w-full shrink-0 relative overflow-hidden bg-black border-t border-orange-500/30">
+          <section id="mini-games" className="min-h-screen w-full relative bg-transparent border-t border-white/10">
             <MiniGamesPage 
-              isActivePage={activeIndex === 2}
-              onGoToNext={() => goToSectionIndex(3)} 
-              onGoToPrev={() => goToSectionIndex(1)} 
+              isActivePage={true}
+              onGoToNext={() => scrollToSection('ph-map')} 
+              onGoToPrev={() => scrollToSection('card-swap-page')} 
             />
           </section>
 
           {/* Section 3: Interactive Philippine Music Scene Map */}
-          <section id="ph-map" className="h-screen w-full shrink-0 relative overflow-hidden bg-slate-950 border-t border-orange-500/30">
-            <PhilippineMapPage isEmbedded={true} onBackToHome={() => goToSectionIndex(0)} />
+          <section id="ph-map" className="min-h-screen h-screen min-h-[680px] w-full relative bg-transparent border-t border-white/10">
+            <PhilippineMapPage isEmbedded={true} onBackToHome={() => scrollToSection('hero')} />
           </section>
-        </div>
       </main>
     </div>
   );
