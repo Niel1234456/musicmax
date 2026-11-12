@@ -7,6 +7,7 @@ import React, { useState, useCallback, useMemo } from 'react';
 import { 
   APIProvider, 
   Map, 
+  AdvancedMarker,
   useMap 
 } from '@vis.gl/react-google-maps';
 import { 
@@ -14,15 +15,20 @@ import {
   Compass, 
   ChevronRight, 
   X, 
-  BookOpen
+  MapPin,
+  Search,
+  Filter,
+  Users,
+  User,
+  Sparkles,
+  Info
 } from 'lucide-react';
 import { 
-  PHILIPPINE_REGIONS, 
-  RegionData, 
-  Artist,
-  getArtistMunicipality
-} from '../data/philippineRegions';
-import { ArtistDetailModal } from './ArtistDetailModal';
+  OPM_PERFORMING_ARTISTS, 
+  OPMArtistData, 
+  getPerformancePinList,
+  CITY_COORDINATES
+} from '../data/opmPerformanceCities';
 
 export type MapStyleOption = 'terrain' | 'roadmap' | 'hybrid';
 
@@ -69,105 +75,164 @@ interface PhilippineMapPageProps {
   isEmbedded?: boolean;
 }
 
-export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ onBackToHome, isEmbedded = false }) => {
+export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ isEmbedded = false }) => {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || 'AIzaSyCu-3JxVWKptDGSYWTnV8cH4c-6xOhATY0';
 
-  // Selection states for highlighting inside the Regional Music Directory
-  const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
-  const [selectedArtistId, setSelectedArtistId] = useState<string | null>(null);
+  // Selected artist filter ('ALL' or specific artist id like 'bini', 'sb19')
+  const [selectedArtistId, setSelectedArtistId] = useState<string>('ALL');
+  
+  // Artist type filter
+  const [artistTypeFilter, setArtistTypeFilter] = useState<'ALL' | 'Group' | 'Solo'>('ALL');
 
-  // Audio track & artist detail modal
-  const [audioDetailRegion, setAudioDetailRegion] = useState<RegionData | null>(null);
-  const [audioDetailArtistId, setAudioDetailArtistId] = useState<string | undefined>(undefined);
-
-  // Search & Filtering
+  // Search query for sidebar directory
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedIsland, setSelectedIsland] = useState<'All' | 'Luzon' | 'Visayas' | 'Mindanao'>('All');
+  
+  // Island filter
+  const [selectedIsland, setSelectedIsland] = useState<'ALL' | 'Metro Manila' | 'Luzon' | 'Visayas' | 'Mindanao'>('ALL');
 
-  // Camera control target & hover tracking
+  // Active performance pin clicked on map
+  const [activePinCity, setActivePinCity] = useState<{
+    cityName: string;
+    regionGroup: string;
+    artists: string[];
+    coords: { lat: number; lng: number };
+  } | null>(null);
+
+  // Hover state for map pin
+  const [hoveredPinId, setHoveredPinId] = useState<string | null>(null);
+
+  // Camera control target
   const [cameraTarget, setCameraTarget] = useState<CameraTarget | null>(null);
 
-  // Map layout style switcher (Default: Terrain)
+  // Map style (Default: Terrain)
   const [mapStyle, setMapStyle] = useState<MapStyleOption>('terrain');
 
   // Sidebar visibility
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
-  // Map interaction lock state
-  const [isMapUnlocked, setIsMapUnlocked] = useState(false);
+  // Map unlock state
+  const [isMapUnlocked, setIsMapUnlocked] = useState(true);
 
-  // Filtered regions based on search & island group
-  const filteredRegions = useMemo(() => {
-    return PHILIPPINE_REGIONS.filter(region => {
-      const matchesIsland = selectedIsland === 'All' || region.islandGroup === selectedIsland;
-      const q = searchQuery.toLowerCase().trim();
-      if (!q) return matchesIsland;
-
-      const matchesRegionName = region.name.toLowerCase().includes(q);
-      const matchesDescription = region.description.toLowerCase().includes(q);
-      const matchesArtist = region.artists.some(a => 
-        a.name.toLowerCase().includes(q) || 
-        a.genre.toLowerCase().includes(q) ||
-        a.hometown.toLowerCase().includes(q)
-      );
-
-      return matchesIsland && (matchesRegionName || matchesDescription || matchesArtist);
-    });
-  }, [selectedIsland, searchQuery]);
-
-  // Zoom directly into artist coordinates
-  const handleLocateArtist = useCallback((artist: Artist, region: RegionData) => {
-    setIsMapUnlocked(true);
-    setSelectedRegionId(region.id);
-    setSelectedArtistId(artist.id);
-    const targetCoords = artist.coordinates || region.center;
-    setCameraTarget({
-      lat: targetCoords.lat,
-      lng: targetCoords.lng,
-      zoom: 15.5,
-      timestamp: Date.now()
-    });
-    setAudioDetailRegion(null);
-  }, []);
-
-  // Select artist from directory
-  const handleSelectArtistFromDirectory = useCallback((region: RegionData, artist: Artist) => {
-    if (selectedArtistId === artist.id) {
-      setAudioDetailRegion(region);
-      setAudioDetailArtistId(artist.id);
-    } else {
-      setSelectedRegionId(region.id);
-      setSelectedArtistId(artist.id);
-      const targetCoords = artist.coordinates || region.center;
-      setCameraTarget({ lat: targetCoords.lat, lng: targetCoords.lng, zoom: 15.5, timestamp: Date.now() });
-    }
+  // Selected Artist Data object
+  const activeArtistObj = useMemo(() => {
+    if (selectedArtistId === 'ALL') return null;
+    return OPM_PERFORMING_ARTISTS.find(a => a.id === selectedArtistId) || null;
   }, [selectedArtistId]);
 
-  // Select city
-  const handleSelectCity = useCallback((region: RegionData) => {
-    setSelectedRegionId(region.id);
-    setSelectedArtistId(region.artists[0]?.id || null);
-    setCameraTarget({ lat: region.center.lat, lng: region.center.lng, zoom: 11 });
+  // Filtered Artists for Sidebar
+  const filteredArtists = useMemo(() => {
+    return OPM_PERFORMING_ARTISTS.filter(artist => {
+      const matchesType = artistTypeFilter === 'ALL' || artist.type === artistTypeFilter;
+      const q = searchQuery.toLowerCase().trim();
+      
+      const matchesName = !q || artist.name.toLowerCase().includes(q);
+      const matchesCity = !q || [
+        ...artist.metroManila,
+        ...artist.luzon,
+        ...artist.visayas,
+        ...artist.mindanao
+      ].some(c => c.toLowerCase().includes(q));
+
+      const matchesRegion = selectedIsland === 'ALL' || (
+        (selectedIsland === 'Metro Manila' && artist.metroManila.length > 0) ||
+        (selectedIsland === 'Luzon' && artist.luzon.length > 0) ||
+        (selectedIsland === 'Visayas' && artist.visayas.length > 0) ||
+        (selectedIsland === 'Mindanao' && artist.mindanao.length > 0)
+      );
+
+      return matchesType && matchesRegion && (matchesName || matchesCity);
+    });
+  }, [artistTypeFilter, searchQuery, selectedIsland]);
+
+  // Performance Pins list to render on Google Map
+  const performancePins = useMemo(() => {
+    const rawPins = getPerformancePinList(selectedArtistId);
+    
+    // Apply region filter if active
+    let pins = rawPins;
+    if (selectedIsland !== 'ALL') {
+      pins = pins.filter(p => p.regionGroup === selectedIsland);
+    }
+    if (artistTypeFilter !== 'ALL') {
+      pins = pins.filter(p => p.artistType === artistTypeFilter);
+    }
+
+    // Group pins by unique city so multiple artists in same city share one map marker
+    const cityMap: Record<string, {
+      cityName: string;
+      regionGroup: 'Metro Manila' | 'Luzon' | 'Visayas' | 'Mindanao';
+      coords: { lat: number; lng: number };
+      artists: string[];
+    }> = {};
+
+    pins.forEach(pin => {
+      if (!cityMap[pin.cityName]) {
+        cityMap[pin.cityName] = {
+          cityName: pin.cityName,
+          regionGroup: pin.regionGroup,
+          coords: pin.coords,
+          artists: [pin.artistName]
+        };
+      } else if (!cityMap[pin.cityName].artists.includes(pin.artistName)) {
+        cityMap[pin.cityName].artists.push(pin.artistName);
+      }
+    });
+
+    return Object.values(cityMap);
+  }, [selectedArtistId, selectedIsland, artistTypeFilter]);
+
+  // Handle clicking an artist in sidebar
+  const handleSelectArtist = useCallback((artist: OPMArtistData) => {
+    setSelectedArtistId(artist.id);
+    setActivePinCity(null);
+
+    // Find first available city coordinates to pan camera
+    const allCities = [
+      ...artist.metroManila,
+      ...artist.luzon,
+      ...artist.visayas,
+      ...artist.mindanao
+    ];
+    
+    if (allCities.length > 0) {
+      const firstCity = allCities[0];
+      const coords = CITY_COORDINATES[firstCity];
+      if (coords) {
+        setCameraTarget({
+          lat: coords.lat,
+          lng: coords.lng,
+          zoom: 8.5,
+          timestamp: Date.now()
+        });
+      }
+    }
   }, []);
 
-  // Reset to nationwide view
+  // Handle Reset View
   const handleResetView = () => {
-    setCameraTarget({ lat: 12.7000, lng: 122.0000, zoom: 6.8, timestamp: Date.now() });
+    setSelectedArtistId('ALL');
+    setSelectedIsland('ALL');
+    setArtistTypeFilter('ALL');
+    setActivePinCity(null);
+    setCameraTarget({ lat: 12.7000, lng: 122.0000, zoom: 6.5, timestamp: Date.now() });
   };
 
-  // Jump to specific island groups
-  const handleJumpToIsland = (island: 'Luzon' | 'Visayas' | 'Mindanao') => {
-    if (island === 'Luzon') {
+  // Jump to specific island
+  const handleJumpToIsland = (region: 'Luzon' | 'Visayas' | 'Mindanao' | 'Metro Manila') => {
+    setSelectedIsland(region);
+    if (region === 'Metro Manila') {
+      setCameraTarget({ lat: 14.5800, lng: 121.0200, zoom: 11.2, timestamp: Date.now() });
+    } else if (region === 'Luzon') {
       setCameraTarget({ lat: 15.8000, lng: 121.0000, zoom: 7.2, timestamp: Date.now() });
-    } else if (island === 'Visayas') {
+    } else if (region === 'Visayas') {
       setCameraTarget({ lat: 10.7000, lng: 123.5000, zoom: 7.8, timestamp: Date.now() });
-    } else if (island === 'Mindanao') {
+    } else if (region === 'Mindanao') {
       setCameraTarget({ lat: 7.8000, lng: 124.8000, zoom: 7.5, timestamp: Date.now() });
     }
   };
 
   return (
-    <div className={`relative w-full max-w-full ${isEmbedded ? 'h-screen' : 'h-[calc(100vh-68px)]'} min-h-[640px] bg-slate-900 text-slate-100 flex flex-col overflow-hidden transition-all duration-300`}>
+    <div className={`relative w-full max-w-full ${isEmbedded ? 'h-screen' : 'h-[calc(100vh-68px)]'} min-h-[640px] bg-slate-950 text-slate-100 flex flex-col overflow-hidden transition-all duration-300`}>
       <style>{`
         .custom-orange-scroll::-webkit-scrollbar {
           width: 5px;
@@ -184,11 +249,26 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ onBackToHo
       {/* Main Map Viewport */}
       <div className="relative flex-1 w-full h-full overflow-hidden">
         
-        {/* Floating Top Controls Overlay: Style Switcher + Island Jump */}
-        <div className="absolute top-4 right-4 z-10 flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 max-w-[calc(100vw-2rem)]">
+        {/* Top Controls Bar */}
+        <div className="absolute top-4 right-4 z-20 flex flex-wrap items-center justify-end gap-2 max-w-[calc(100vw-2rem)]">
           
+          {/* Active Artist Quick Indicator */}
+          {activeArtistObj && (
+            <div className="flex items-center gap-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white px-3 py-1.5 rounded-2xl shadow-xl font-bold text-xs">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{activeArtistObj.name} ({activeArtistObj.totalPerformances} cities)</span>
+              <button 
+                onClick={() => setSelectedArtistId('ALL')}
+                className="ml-1 p-0.5 rounded-full hover:bg-white/20 transition-colors"
+                title="Show all artists"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* Map Layout Style Switcher */}
-          <div className="flex items-center bg-white/95 backdrop-blur-md border border-white/90 p-1 rounded-2xl shadow-xl shadow-slate-900/10 gap-1">
+          <div className="flex items-center bg-white/95 backdrop-blur-md border border-white/90 p-1 rounded-2xl shadow-xl gap-1">
             <button
               onClick={() => setMapStyle('terrain')}
               style={{
@@ -196,11 +276,9 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ onBackToHo
                 color: mapStyle === 'terrain' ? '#ffffff' : '#334155'
               }}
               className="px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs"
-              title="Topographic Terrain Layout (Default)"
             >
               Terrain
             </button>
-
             <button
               onClick={() => setMapStyle('roadmap')}
               style={{
@@ -208,11 +286,9 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ onBackToHo
                 color: mapStyle === 'roadmap' ? '#ffffff' : '#334155'
               }}
               className="px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs"
-              title="Standard Roadmap Layout"
             >
               Roadmap
             </button>
-
             <button
               onClick={() => setMapStyle('hybrid')}
               style={{
@@ -220,22 +296,25 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ onBackToHo
                 color: mapStyle === 'hybrid' ? '#ffffff' : '#334155'
               }}
               className="px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs"
-              title="Satellite Earth Hybrid Layout"
             >
               Satellite
             </button>
           </div>
 
-          {/* Floating Island Group Quick-Jump Navigator & Reset View */}
-          <div className="flex items-center gap-1 bg-white/75 backdrop-blur-md border border-white/60 p-1 rounded-2xl shadow-xl shadow-slate-900/10">
-            <span className="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider px-2">Jump:</span>
-            {(['Luzon', 'Visayas', 'Mindanao'] as const).map(island => (
+          {/* Region Jump Navigator */}
+          <div className="flex items-center gap-1 bg-white/85 backdrop-blur-md border border-white/70 p-1 rounded-2xl shadow-xl">
+            <span className="text-[10px] font-extrabold text-slate-700 uppercase tracking-wider px-2">Region:</span>
+            {(['Metro Manila', 'Luzon', 'Visayas', 'Mindanao'] as const).map(reg => (
               <button
-                key={island}
-                onClick={() => handleJumpToIsland(island)}
-                className="px-2.5 py-1 text-xs font-semibold rounded-xl bg-white/80 hover:bg-orange-500 text-slate-800 hover:text-white border border-slate-200/80 hover:border-orange-500 transition-all shadow-2xs cursor-pointer"
+                key={reg}
+                onClick={() => handleJumpToIsland(reg)}
+                className={`px-2.5 py-1 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+                  selectedIsland === reg 
+                    ? 'bg-orange-500 text-white shadow-sm' 
+                    : 'bg-white/80 hover:bg-orange-50 text-slate-800 hover:text-orange-600'
+                }`}
               >
-                {island}
+                {reg}
               </button>
             ))}
             <div className="w-px h-4 bg-slate-300 mx-0.5" />
@@ -256,220 +335,326 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ onBackToHo
             <Map
               key={mapStyle}
               defaultCenter={{ lat: 12.2000, lng: 117.8000 }}
-              defaultZoom={6.0}
+              defaultZoom={6.2}
               minZoom={5.0}
               maxZoom={20}
               gestureHandling={isMapUnlocked ? "greedy" : "none"}
               mapTypeId={mapStyle}
-              mapId="TUNOG_PINAS_ORIGINAL_MAP"
+              mapId="TUNOG_PINAS_PERFORMANCE_MAP"
               internalUsageAttributionIds={["gmp_mcp_codeassist_v1_aistudio"]}
               disableDefaultUI={true}
-              zoomControl={false}
-              mapTypeControl={false}
-              streetViewControl={false}
-              fullscreenControl={false}
               className="w-full h-full"
             >
               <MapCameraController target={cameraTarget} />
               <MapStyleController mapStyle={mapStyle} />
+
+              {/* OPM ARTIST PERFORMANCE LOCATION PINS */}
+              {performancePins.map((pin) => {
+                const isHovered = hoveredPinId === pin.cityName;
+                const isSelected = activePinCity?.cityName === pin.cityName;
+
+                return (
+                  <AdvancedMarker
+                    key={`perf-pin-${pin.cityName}`}
+                    position={pin.coords}
+                    onClick={() => {
+                      setActivePinCity(pin);
+                      setCameraTarget({
+                        lat: pin.coords.lat,
+                        lng: pin.coords.lng,
+                        zoom: 12,
+                        timestamp: Date.now()
+                      });
+                    }}
+                    zIndex={isSelected ? 100 : isHovered ? 90 : 10}
+                  >
+                    <div 
+                      onMouseEnter={() => setHoveredPinId(pin.cityName)}
+                      onMouseLeave={() => setHoveredPinId(null)}
+                      className="group select-none flex flex-col items-center cursor-pointer transform transition-all duration-200 hover:scale-110"
+                    >
+                      <div className="relative flex flex-col items-center">
+                        
+                        {/* Hover Tooltip Label */}
+                        {(isHovered || isSelected) && (
+                          <div className="absolute -top-10 px-3 py-1 rounded-xl bg-slate-950/95 backdrop-blur-md border border-orange-500/60 shadow-2xl text-white text-[11px] font-extrabold whitespace-nowrap z-40 pointer-events-none animate-in fade-in zoom-in-95 duration-150 flex items-center gap-1.5">
+                            <MapPin className="w-3 h-3 text-orange-400 fill-orange-400" />
+                            <span>{pin.cityName}</span>
+                            <span className="px-1.5 py-0.2 rounded bg-orange-500 text-[9px] font-black uppercase text-slate-950">
+                              {pin.artists.length} {pin.artists.length === 1 ? 'Artist' : 'Artists'}
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Outer Glow Ring */}
+                        <div className={`p-1.5 rounded-full shadow-xl border-2 border-white flex items-center justify-center transition-all ${
+                          isSelected 
+                            ? 'bg-gradient-to-br from-amber-400 to-orange-600 ring-4 ring-orange-400 scale-125' 
+                            : 'bg-gradient-to-br from-amber-500 via-orange-500 to-orange-600 group-hover:ring-2 group-hover:ring-amber-300'
+                        }`}>
+                          <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-950/90 flex items-center justify-center text-amber-400 font-black text-[10px]">
+                            🎵
+                          </div>
+                        </div>
+
+                        {/* Pin Pointer Stem */}
+                        <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-orange-600 -mt-0.5 drop-shadow-md" />
+                        <div className="w-3.5 h-1 bg-black/60 rounded-full blur-[1px] mt-0.5" />
+                      </div>
+                    </div>
+                  </AdvancedMarker>
+                );
+              })}
             </Map>
           </APIProvider>
 
-          {/* Locked Map Overlay */}
-          {!isMapUnlocked && (
-            <div className="absolute inset-0 z-10 bg-slate-950/20 backdrop-blur-[1px] cursor-default" />
+          {/* Active Performance Pin Detail Popup Card */}
+          {activePinCity && (
+            <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-30 w-11/12 max-w-lg bg-slate-950/95 backdrop-blur-xl border-2 border-orange-500/80 p-4 sm:p-5 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] text-white animate-in slide-in-from-bottom-5 duration-200">
+              <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3 mb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-slate-950 font-black shadow-md shrink-0">
+                    <MapPin className="w-5 h-5 fill-slate-950" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base sm:text-lg font-black text-white leading-tight">
+                        {activePinCity.cityName}
+                      </h3>
+                      <span className="px-2 py-0.5 rounded-full bg-orange-500/20 border border-orange-500/50 text-orange-400 font-extrabold text-[10px] uppercase">
+                        {activePinCity.regionGroup}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 font-medium mt-0.5">
+                      Confirmed OPM Concert & Event Performance Location
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setActivePinCity(null)}
+                  className="p-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div>
+                <div className="text-[11px] font-black uppercase text-amber-400 tracking-wider mb-2 flex items-center gap-1.5">
+                  <Music className="w-3.5 h-3.5" />
+                  <span>OPM Artists Who Performed Here ({activePinCity.artists.length}):</span>
+                </div>
+                
+                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto custom-orange-scroll pr-1">
+                  {activePinCity.artists.map(artName => (
+                    <span 
+                      key={artName}
+                      className="px-2.5 py-1 rounded-xl bg-slate-900 border border-orange-500/30 text-slate-100 text-xs font-bold hover:border-orange-400 transition-colors flex items-center gap-1"
+                    >
+                      <Sparkles className="w-2.5 h-2.5 text-amber-400" />
+                      <span>{artName}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
           )}
         </div>
 
-        {/* Left Half White Glassmorphism Panel (Initial Map Locked View) */}
-        {!isMapUnlocked && (
-          <div className="absolute top-0 left-0 bottom-0 z-30 w-full md:w-1/2 bg-white/30 backdrop-blur-xl border-r border-white/50 ring-1 ring-inset ring-white/30 p-6 sm:p-10 md:p-12 shadow-[0_8px_32px_0_rgba(15,23,42,0.12)] flex flex-col justify-center items-start gap-6 text-slate-900 transition-all duration-300 overflow-y-auto">
-            <div>
-              <span className="text-xs sm:text-sm font-black uppercase tracking-widest text-orange-600 bg-white/80 px-3.5 py-1 rounded-full border border-white/80 backdrop-blur-md shadow-xs">
-                TUNOG PINAS REGIONAL MUSIC MAP
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-3 max-w-xl">
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black font-display tracking-tight text-slate-950 leading-tight">
-                Philippine Regional Artist Hometown Map
-              </h2>
-              <p className="text-sm sm:text-base text-slate-800 leading-relaxed font-medium">
-                Locate exact artist hometowns, birthplaces, and municipal origins across Luzon, Visayas, and Mindanao. Discover the roots of your favorite Filipino solo artists and bands.
-              </p>
-            </div>
-
-            <div className="pt-2 flex flex-wrap gap-3">
-              <button
-                onClick={() => {
-                  setIsMapUnlocked(true);
-                  setSidebarOpen(true);
-                  setCameraTarget({ lat: 12.7000, lng: 122.0000, zoom: 6.8 });
-                }}
-                className="inline-flex w-auto items-center justify-center gap-2.5 px-6 sm:px-7 py-3 sm:py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-sm sm:text-base tracking-wide shadow-xl shadow-orange-950/20 hover:scale-[1.03] active:scale-[0.98] transition-all group cursor-pointer border border-white/60 shrink-0"
-              >
-                <Compass className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950 group-hover:rotate-45 transition-transform" />
-                <span>Explore Interactive Map</span>
-                <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950 group-hover:translate-x-1 transition-transform" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Quick Re-open Directory Button */}
-        {isMapUnlocked && !sidebarOpen && (
+        {/* Quick Re-open Sidebar Button */}
+        {!sidebarOpen && (
           <button
             onClick={() => setSidebarOpen(true)}
             className="absolute top-4 left-4 z-20 px-4 py-2.5 rounded-2xl bg-slate-950/90 backdrop-blur-md border border-orange-500/40 text-white text-xs font-bold shadow-xl flex items-center gap-2 hover:bg-slate-900 hover:border-orange-400 transition-all cursor-pointer"
           >
             <Compass className="w-4 h-4 text-orange-400" />
-            <span>Open Regional Directory</span>
+            <span>Open Performance Directory</span>
           </button>
         )}
 
-        {/* Floating Quick Explorer Sidebar */}
+        {/* Floating Explorer Sidebar */}
         <div 
-          className={`absolute top-4 left-4 bottom-4 z-20 w-80 sm:w-96 bg-[#e0f2fe]/90 backdrop-blur-2xl border border-white/90 rounded-3xl shadow-2xl shadow-slate-900/20 flex flex-col transition-all duration-300 overflow-hidden text-slate-900 ${
+          className={`absolute top-4 left-4 bottom-4 z-20 w-80 sm:w-96 bg-slate-950/95 backdrop-blur-2xl border border-slate-800 rounded-3xl shadow-2xl flex flex-col transition-all duration-300 overflow-hidden text-slate-100 ${
             sidebarOpen ? 'translate-x-0 opacity-100 pointer-events-auto' : '-translate-x-[120%] opacity-0 pointer-events-none'
           }`}
         >
           {/* Sidebar Header */}
-          <div className="p-4 border-b border-slate-200/60 flex flex-col gap-3 shrink-0 bg-white/40 backdrop-blur-md">
+          <div className="p-4 border-b border-slate-800/80 flex flex-col gap-3 shrink-0 bg-slate-900/60">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 shrink-0">
-                  <Compass className="w-3.5 h-3.5" />
+                <div className="w-7 h-7 rounded-xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400 shrink-0">
+                  <Music className="w-4 h-4" />
                 </div>
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">
-                  Philippine Music Directory
-                </h3>
+                <div>
+                  <h3 className="text-xs font-black uppercase tracking-wider text-amber-400">
+                    OPM Artist Performance Locations
+                  </h3>
+                  <p className="text-[10px] text-slate-400 font-semibold">
+                    Top 100 Bands & Solos Concert City List
+                  </p>
+                </div>
               </div>
 
               <button
                 onClick={() => setSidebarOpen(false)}
-                className="w-7 h-7 rounded-full bg-white/80 hover:bg-white text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors border border-slate-200/80 shadow-sm cursor-pointer"
+                className="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-slate-700 cursor-pointer"
                 title="Close Directory"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            {/* Island Group Filter Buttons */}
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none text-[11px] pt-1">
-              {(['All', 'Luzon', 'Visayas', 'Mindanao'] as const).map(island => (
+            {/* Search Input */}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search artist or city..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors"
+              />
+              {searchQuery && (
                 <button
-                  key={island}
-                  onClick={() => setSelectedIsland(island)}
-                  className={`px-3.5 py-1.5 rounded-xl font-bold transition-all whitespace-nowrap cursor-pointer ${
-                    selectedIsland === island
-                      ? 'bg-orange-500 text-white shadow-md font-extrabold'
-                      : 'bg-white/80 hover:bg-white text-slate-800 border border-slate-200/60'
-                  }`}
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-white"
                 >
-                  {island}
+                  <X className="w-3 h-3" />
                 </button>
-              ))}
+              )}
+            </div>
+
+            {/* Artist Type Filter Tabs */}
+            <div className="flex items-center gap-1.5 text-xs pt-0.5">
+              <button
+                onClick={() => setArtistTypeFilter('ALL')}
+                className={`flex-1 py-1.5 rounded-xl font-bold transition-all text-[11px] cursor-pointer ${
+                  artistTypeFilter === 'ALL'
+                    ? 'bg-orange-500 text-white font-extrabold shadow-sm'
+                    : 'bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-800'
+                }`}
+              >
+                All Artists ({OPM_PERFORMING_ARTISTS.length})
+              </button>
+              <button
+                onClick={() => setArtistTypeFilter('Group')}
+                className={`flex-1 py-1.5 rounded-xl font-bold transition-all text-[11px] flex items-center justify-center gap-1 cursor-pointer ${
+                  artistTypeFilter === 'Group'
+                    ? 'bg-orange-500 text-white font-extrabold shadow-sm'
+                    : 'bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-800'
+                }`}
+              >
+                <Users className="w-3 h-3" />
+                <span>Bands</span>
+              </button>
+              <button
+                onClick={() => setArtistTypeFilter('Solo')}
+                className={`flex-1 py-1.5 rounded-xl font-bold transition-all text-[11px] flex items-center justify-center gap-1 cursor-pointer ${
+                  artistTypeFilter === 'Solo'
+                    ? 'bg-orange-500 text-white font-extrabold shadow-sm'
+                    : 'bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-800'
+                }`}
+              >
+                <User className="w-3 h-3" />
+                <span>Solos</span>
+              </button>
             </div>
           </div>
 
-          {/* Directory Content List */}
-          <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5 custom-orange-scroll">
-            {filteredRegions.length === 0 ? (
-              <div className="text-center py-12 px-4 text-slate-600 flex flex-col items-center gap-2">
-                <Music className="w-8 h-8 text-slate-400" />
-                <p className="text-xs font-medium">No artists or cities match your query.</p>
+          {/* Directory Artists List */}
+          <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2 custom-orange-scroll">
+            
+            {/* Show All Artists Option */}
+            <button
+              onClick={() => {
+                setSelectedArtistId('ALL');
+                setActivePinCity(null);
+                setCameraTarget({ lat: 12.7000, lng: 122.0000, zoom: 6.5, timestamp: Date.now() });
+              }}
+              className={`p-3 rounded-2xl border transition-all text-left flex items-center justify-between cursor-pointer ${
+                selectedArtistId === 'ALL'
+                  ? 'bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/20 border-orange-500 text-white shadow-md'
+                  : 'bg-slate-900/60 border-slate-800/80 hover:border-slate-700 text-slate-300'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-orange-500/20 border border-orange-500/50 flex items-center justify-center text-orange-400 font-bold text-xs">
+                  🗺️
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-white">Show All Performance Pins</h4>
+                  <p className="text-[10px] text-slate-400 font-medium">Pin all performance cities nationwide</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-orange-400" />
+            </button>
+
+            {filteredArtists.length === 0 ? (
+              <div className="text-center py-12 px-4 text-slate-400 flex flex-col items-center gap-2">
+                <Music className="w-8 h-8 text-slate-600" />
+                <p className="text-xs font-medium">No OPM artists match your search query.</p>
                 <button
-                  onClick={() => { setSearchQuery(''); setSelectedIsland('All'); }}
-                  className="text-xs text-orange-600 underline font-semibold mt-1 cursor-pointer"
+                  onClick={() => { setSearchQuery(''); setArtistTypeFilter('ALL'); setSelectedIsland('ALL'); }}
+                  className="text-xs text-orange-400 underline font-semibold mt-1 cursor-pointer"
                 >
-                  Reset search filter
+                  Reset search filters
                 </button>
               </div>
             ) : (
-              filteredRegions.map((region) => {
-                const isRegionSelected = selectedRegionId === region.id;
+              filteredArtists.map((artist) => {
+                const isSelected = selectedArtistId === artist.id;
                 return (
                   <div
-                    key={region.id}
-                    className={`group p-3 rounded-2xl border transition-all flex flex-col gap-2.5 backdrop-blur-md ${
-                      isRegionSelected
-                        ? 'bg-white/80 border-2 border-orange-400 shadow-md'
-                        : 'bg-white/70 border border-orange-300/80 hover:border-orange-400 hover:bg-white/90 shadow-sm'
+                    key={artist.id}
+                    onClick={() => handleSelectArtist(artist)}
+                    className={`p-3 rounded-2xl border transition-all flex flex-col gap-2 cursor-pointer ${
+                      isSelected
+                        ? 'bg-gradient-to-r from-orange-950/60 to-slate-900 border-2 border-orange-500 shadow-lg shadow-orange-950/30'
+                        : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-900'
                     }`}
                   >
-                    <div 
-                      onClick={() => handleSelectCity(region)}
-                      className="flex items-center justify-between cursor-pointer"
-                    >
+                    <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-orange-500 text-white shadow-sm">
-                          {region.islandGroup}
+                        <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase ${
+                          artist.type === 'Group' 
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' 
+                            : 'bg-orange-500/20 text-orange-300 border border-orange-500/40'
+                        }`}>
+                          {artist.type}
                         </span>
-                        <h4 className="text-xs font-extrabold text-orange-600 group-hover:text-orange-700 transition-colors">
-                          {region.name}
+                        <h4 className={`text-xs font-extrabold ${isSelected ? 'text-amber-400' : 'text-white'}`}>
+                          {artist.name}
                         </h4>
                       </div>
+
+                      <span className="text-[10px] font-extrabold text-orange-400 bg-orange-950/80 border border-orange-800/80 px-2 py-0.5 rounded-lg flex items-center gap-1">
+                        <MapPin className="w-2.5 h-2.5" />
+                        <span>{artist.totalPerformances} Cities</span>
+                      </span>
                     </div>
 
-                    <div className="flex flex-col gap-1.5 pt-1 border-t border-slate-200/60">
-                      {region.artists.map((artist) => {
-                        const isArtistActive = selectedArtistId === artist.id;
-                        return (
-                          <button
-                            key={artist.id}
-                            id={`artist-item-${artist.id}`}
-                            onClick={() => handleSelectArtistFromDirectory(region, artist)}
-                            className={`flex items-center justify-between p-2.5 rounded-xl transition-all text-left group/artist cursor-pointer ${
-                              isArtistActive
-                                ? 'bg-orange-500 border-2 border-orange-600 text-white shadow-md font-black'
-                                : 'bg-white/80 hover:bg-white text-slate-900 border border-slate-100/80'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                              <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 bg-slate-800 border border-orange-200/80 shadow-xs flex items-center justify-center">
-                                <img
-                                  src={artist.avatar}
-                                  alt={artist.name}
-                                  loading="lazy"
-                                  referrerPolicy="no-referrer"
-                                  className="w-full h-full object-cover rounded-full"
-                                  onError={(e) => {
-                                    (e.currentTarget as HTMLElement).style.display = 'none';
-                                  }}
-                                />
-                              </div>
-                              <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                                <span className={`text-xs font-bold ${isArtistActive ? 'text-white font-black' : 'text-slate-900 group-hover/artist:text-orange-900'}`}>
-                                  {artist.name}
-                                </span>
-                                 <span 
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleLocateArtist(artist, region);
-                                  }}
-                                  title="View region on map"
-                                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded cursor-pointer hover:scale-105 transition-transform flex items-center gap-0.5 ${
-                                    isArtistActive 
-                                      ? 'bg-orange-600/90 text-orange-100 border border-orange-400/60 font-bold' 
-                                      : 'bg-orange-50 text-orange-700 border border-orange-200/60 hover:bg-orange-100'
-                                  }`}
-                                >
-                                  <span>{getArtistMunicipality(artist, region)}</span>
-                                </span>
-                              </div>
-                            </div>
-
-                            <span className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-lg font-extrabold shadow-xs transition-colors shrink-0 ${
-                              isArtistActive
-                                ? 'text-orange-600 bg-white hover:bg-orange-50'
-                                : 'text-orange-600 bg-orange-100 hover:bg-orange-200'
-                            }`}>
-                              <BookOpen className="w-2.5 h-2.5" />
-                              <span>Details</span>
-                            </span>
-                          </button>
-                        );
-                      })}
+                    {/* Regional breakdown pill tags */}
+                    <div className="flex flex-wrap items-center gap-1 pt-1 text-[10px]">
+                      {artist.metroManila.length > 0 && (
+                        <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">
+                          NCR: {artist.metroManila.length}
+                        </span>
+                      )}
+                      {artist.luzon.length > 0 && (
+                        <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">
+                          Luzon: {artist.luzon.length}
+                        </span>
+                      )}
+                      {artist.visayas.length > 0 && (
+                        <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">
+                          Visayas: {artist.visayas.length}
+                        </span>
+                      )}
+                      {artist.mindanao.length > 0 && (
+                        <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">
+                          Mindanao: {artist.mindanao.length}
+                        </span>
+                      )}
                     </div>
                   </div>
                 );
@@ -478,22 +663,14 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({ onBackToHo
 
           </div>
 
-          {/* Sidebar Footer Hint */}
-          <div className="p-3 bg-[#fdecdb] border-t border-orange-200/90 text-[10px] text-slate-600 flex items-center justify-between shrink-0 font-bold">
-            <span>Powered by Google Maps Platform</span>
-            <span className="text-orange-600 font-extrabold">Tunog Pinas 2026</span>
+          {/* Sidebar Footer */}
+          <div className="p-3 bg-slate-900 border-t border-slate-800 text-[10px] text-slate-400 flex items-center justify-between shrink-0 font-semibold">
+            <span>Source: PDF OPM Performance Dataset</span>
+            <span className="text-orange-400 font-bold">Tunog Pinas 2026</span>
           </div>
         </div>
 
       </div>
-
-      {/* Pop-up Modal showing details of the selected artist */}
-      <ArtistDetailModal
-        region={audioDetailRegion}
-        initialArtistId={audioDetailArtistId}
-        onClose={() => setAudioDetailRegion(null)}
-        onLocateArtist={handleLocateArtist}
-      />
     </div>
   );
 };
