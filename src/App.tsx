@@ -8,16 +8,13 @@ import { MiniGamesPage } from './components/MiniGamesPage';
 import { Navbar } from './components/Navbar';
 import { StrokeText } from './components/StrokeText';
 import { FoldText } from './components/FoldText';
-import { SubscribeModal } from './components/SubscribeModal';
+import { Footer } from './components/Footer';
 
-const SECTION_IDS = ['hero', 'card-swap-page', 'mini-games', 'ph-map'];
+const SECTION_IDS = ['hero', 'card-swap-page', 'ph-map', 'mini-games'];
 
 export default function App() {
-  // Active section index for navigation indicator (0 = Hero, 1 = CardSwap, 2 = MiniGames, 3 = Map)
+  // Active section index for navigation indicator (0 = Hero, 1 = CardSwap, 2 = Map, 3 = MiniGames)
   const [activeIndex, setActiveIndex] = useState(0);
-
-  // Subscribe modal control state
-  const [showSubscribeModal, setShowSubscribeModal] = useState(false);
 
   const [showIntroOverlay, setShowIntroOverlay] = useState(true);
   const [isIntroComplete, setIsIntroComplete] = useState(false);
@@ -151,12 +148,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Subscribe Modal Dialog */}
-      <SubscribeModal 
-        isOpen={showSubscribeModal} 
-        onClose={() => setShowSubscribeModal(false)} 
-      />
-
       {/* Top Header Navigation Bar (Persistent on all pages) */}
       <Navbar 
         activeIndex={activeIndex} 
@@ -219,53 +210,49 @@ export default function App() {
               <p className={`text-base sm:text-lg lg:text-xl text-white/90 max-w-3xl font-medium leading-relaxed drop-shadow-md mx-auto transition-all duration-1000 delay-300 ${
                 isSentenceOneComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
               }`}>
-                A new home for Filipino music. Discover rising artists, unforgettable live experiences, regional sounds, and everything happening across the Philippine music landscape.
+                Discover rising artists, unforgettable live experiences, regional sounds, and everything happening across the Philippine music landscape. In partnership with The Fourth Wall, brings you OPM Encore 2026. A study-based ranking of OPM artists’ live performances.
               </p>
 
-              {/* Action Buttons Group directly after second title sentence */}
+              {/* Action Button directly after second title sentence */}
               <div className={`flex flex-wrap items-center justify-center gap-4 sm:gap-5 mt-2 sm:mt-4 transition-all duration-1000 delay-500 ${
                 isSentenceOneComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
               }`}>
                 <button
-                  onClick={() => setShowSubscribeModal(true)}
-                  className="px-8 py-3.5 rounded-full font-extrabold text-xs sm:text-sm tracking-wider uppercase bg-white hover:bg-[#c2410c] text-[#c2410c] hover:text-white border border-white hover:border-[#c2410c] shadow-[0_10px_25px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_30px_rgba(194,65,12,0.45)] transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
-                >
-                  SUBSCRIBE
-                </button>
-
-                <button
                   onClick={() => scrollToSection('card-swap-page')}
                   className="px-8 py-3.5 rounded-full font-extrabold text-xs sm:text-sm tracking-wider uppercase bg-white hover:bg-[#c2410c] text-[#c2410c] hover:text-white border border-white hover:border-[#c2410c] shadow-[0_10px_25px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_30px_rgba(194,65,12,0.45)] transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
                 >
-                  EXPLORE
+                  CHECK OUR STUDY
                 </button>
               </div>
             </div>
           </section>
 
-          {/* Section 1: Spotlight Page */}
+          {/* Section 1: OPM Encore (Spotlight Rankings) Page */}
           <section id="card-swap-page" className="min-h-screen w-full relative bg-transparent border-t border-white/10">
             <CardSwapPage 
               isActivePage={activeIndex === 1}
-              onGoToNext={() => scrollToSection('mini-games')} 
+              onGoToNext={() => scrollToSection('ph-map')} 
               onGoToPrev={() => scrollToSection('hero')} 
             />
           </section>
 
-          {/* Section 2: Interactive OPM Mini Games Page */}
-          <section id="mini-games" className="min-h-screen w-full max-w-full relative bg-transparent border-t border-white/10 overflow-x-hidden">
-            <MiniGamesPage 
-              isActivePage={activeIndex === 2}
-              onGoToNext={() => scrollToSection('ph-map')} 
-              onGoToPrev={() => scrollToSection('card-swap-page')} 
-            />
-          </section>
-
-          {/* Section 3: Interactive Philippine Music Scene Map */}
-          <section id="ph-map" className="min-h-screen h-screen min-h-[680px] w-full max-w-full relative bg-transparent border-t border-white/10 overflow-x-hidden">
+          {/* Section 2: Interactive Philippine Music Scene Map (OPM Map) */}
+          <section id="ph-map" className="h-screen min-h-[560px] w-full max-w-full relative bg-transparent border-t border-white/10 overflow-hidden">
             <PhilippineMapPage isEmbedded={true} onBackToHome={() => scrollToSection('hero')} />
           </section>
+
+          {/* Section 3: Interactive OPM Mini Games Page */}
+          <section id="mini-games" className="min-h-screen w-full max-w-full relative bg-transparent border-t border-white/10 overflow-x-hidden">
+            <MiniGamesPage 
+              isActivePage={activeIndex === 3}
+              onGoToNext={() => scrollToSection('hero')} 
+              onGoToPrev={() => scrollToSection('ph-map')} 
+            />
+          </section>
       </main>
+
+      {/* Site Footer */}
+      <Footer onNavigate={(id) => scrollToSection(id)} />
     </div>
   );
 }

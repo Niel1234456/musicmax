@@ -112,8 +112,8 @@ export const PHILIPPINE_REGIONS: RegionData[] = [
         name: 'SB19',
         genre: 'P-Pop / Dance / R&B',
         monthlyListeners: '4.8M',
-        avatar: 'https://cdn-images.dzcdn.net/images/artist/270ce2686651cf5ea786d9407c200658/500x500-000000-80-0-0.jpg',
-        coverImage: 'https://cdn-images.dzcdn.net/images/artist/270ce2686651cf5ea786d9407c200658/1000x1000-000000-80-0-0.jpg',
+        avatar: 'https://image-cdn-ak.spotifycdn.com/image/ab67616100005174ec2fe226ac1b01a9f7e95481',
+        coverImage: 'https://image-cdn-ak.spotifycdn.com/image/ab67616100005174ec2fe226ac1b01a9f7e95481',
         hometown: 'Pasay City, Metro Manila',
         bio: 'Formed at ShowBT Philippines training center in Pasay/Manila. SB19 composed of Pablo, Josh, Stell, Ken, and Justin are pioneers of modern P-Pop who brought Filipino pop music to Billboard Hot Trending Songs.',
         accolades: ['Billboard Music Awards Finalist', 'MTV EMA Nominee', 'First Southeast Asian act in Billboard Top 10 Social 50'],
@@ -122,7 +122,7 @@ export const PHILIPPINE_REGIONS: RegionData[] = [
           { id: 't-sb-2', title: 'MAPA', streams: '190M+', releaseYear: '2021', audioSampleDescription: 'Tear-jerking tribute honoring mothers and fathers' }
         ],
         keyVenue: 'SM Mall of Asia Arena & Philippine Arena',
-        socials: { spotify: '#', instagram: '#' },
+        socials: { spotify: 'https://open.spotify.com/artist/3g7vYcdDXnqnDKYFwqXBJP', instagram: '#' },
         coordinates: { lat: 14.5350, lng: 120.9820 }
       },
       {

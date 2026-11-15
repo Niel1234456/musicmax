@@ -63,9 +63,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const navItems = [
     { id: 'hero', label: 'HOME', index: 0, isLink: true },
-    { id: 'card-swap-page', label: 'TOP ARTIST', index: 1, isLink: true },
-    { id: 'mini-games', label: 'MINI GAMES', index: 2, isLink: true },
-    { id: 'ph-map', label: 'DIRECTORY', index: 3, isLink: true },
+    { id: 'card-swap-page', label: 'OPM ENCORE', index: 1, isLink: true },
+    { id: 'ph-map', label: 'MAP', index: 2, isLink: true },
+    { id: 'mini-games', label: 'MINI GAMES', index: 3, isLink: true },
     { id: 'contact', label: 'CONTACT US', index: -1, isLink: false },
   ];
 
