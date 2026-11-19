@@ -221,7 +221,7 @@ export default function App() {
                 </button>
               </div>
 
-              <p className={`text-[clamp(6.6px,1.98vw,13px)] sm:text-[13px] lg:text-sm text-white/90 max-w-full whitespace-nowrap font-medium leading-relaxed drop-shadow-md mx-auto transition-all duration-1000 delay-500 ${
+              <p className={`text-sm sm:text-base md:text-lg lg:text-xl text-white/90 max-w-md sm:max-w-3xl lg:max-w-4xl text-balance px-2 font-medium leading-relaxed drop-shadow-md mx-auto transition-all duration-1000 delay-500 ${
                 isSentenceOneComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
               }`}>
                 A study-based ranking of OPM artists’ live performances, in partnership with The Fourth Wall.
