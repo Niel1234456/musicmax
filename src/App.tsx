@@ -97,20 +97,22 @@ export default function App() {
     }
   }, [scrollToSection]);
 
-  // Scroll spy to highlight active section in navbar as user statically scrolls
+  // Track active section based on scroll position
   useEffect(() => {
     const handleScroll = () => {
-      const scrollPosition = window.scrollY + window.innerHeight * 0.35;
-      for (let i = SECTION_IDS.length - 1; i >= 0; i--) {
+      const scrollPos = window.scrollY + window.innerHeight * 0.4;
+      let currentIdx = 0;
+
+      for (let i = 0; i < SECTION_IDS.length; i++) {
         const el = document.getElementById(SECTION_IDS[i]);
         if (el) {
           const top = el.offsetTop;
-          if (scrollPosition >= top) {
-            setActiveIndex(i);
-            break;
+          if (scrollPos >= top) {
+            currentIdx = i;
           }
         }
       }
+      setActiveIndex(currentIdx);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -135,7 +137,7 @@ export default function App() {
       {showIntroOverlay && (
         <div 
           ref={overlayRef}
-          className="fixed inset-0 z-[1002] bg-white/20 backdrop-blur-3xl border border-white/30 shadow-[inset_0_0_120px_rgba(255,255,255,0.4)] flex items-center justify-center pointer-events-auto transition-opacity"
+          className="fixed inset-0 z-[1002] bg-white/20 backdrop-blur-3xl border border-white/25 shadow-[inset_0_0_90px_rgba(255,255,255,0.28)] flex items-center justify-center pointer-events-auto"
         >
           <div className="relative flex items-center justify-center">
             <img 
@@ -162,7 +164,7 @@ export default function App() {
         {/* Section 0: Hero Section (Home Page) */}
         <section 
           id="hero" 
-          className="min-h-screen w-full flex flex-col justify-between px-6 lg:px-12 pt-4 pb-12 sm:pt-6 sm:pb-16 text-slate-900 bg-transparent relative"
+          className="min-h-[100dvh] w-full flex flex-col justify-between px-4 sm:px-6 lg:px-12 pt-4 pb-10 sm:pt-6 sm:pb-16 text-slate-900 bg-transparent relative overflow-x-clip"
         >
           {/* Spacer for top fixed navbar */}
           <div className="w-full max-w-7xl mx-auto pt-16 sm:pt-20" />
@@ -197,24 +199,18 @@ export default function App() {
                   hinge="top"
                   duration={0.7}
                   stagger={0.045}
-                  fontSize={88}
+                  fontSize="clamp(2.1rem, 7.6vw, 5.5rem)"
                   fontWeight={800}
                   color="#ffffff"
                   trigger="mount"
                   enabled={isSentenceOneComplete}
                   onComplete={handleSentenceTwoComplete}
-                  className="mt-1 font-display text-white uppercase drop-shadow-[0_10px_30px_rgba(0,0,0,0.8)]"
+                  className="mt-1 font-display text-white uppercase drop-shadow-[0_10px_30px_rgba(0,0,0,0.8)] max-w-full"
                 />
               </h1>
 
-              <p className={`text-base sm:text-lg lg:text-xl text-white/90 max-w-3xl font-medium leading-relaxed drop-shadow-md mx-auto transition-all duration-1000 delay-300 ${
-                isSentenceOneComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-              }`}>
-                Discover rising artists, unforgettable live experiences, regional sounds, and everything happening across the Philippine music landscape. In partnership with The Fourth Wall, brings you OPM Encore 2026. A study-based ranking of OPM artists’ live performances.
-              </p>
-
               {/* Action Button directly after second title sentence */}
-              <div className={`flex flex-wrap items-center justify-center gap-4 sm:gap-5 mt-2 sm:mt-4 transition-all duration-1000 delay-500 ${
+              <div className={`flex flex-wrap items-center justify-center gap-4 sm:gap-5 mt-2 sm:mt-4 transition-all duration-1000 delay-300 ${
                 isSentenceOneComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
               }`}>
                 <button
@@ -224,6 +220,12 @@ export default function App() {
                   CHECK OUR STUDY
                 </button>
               </div>
+
+              <p className={`text-[clamp(6.6px,1.98vw,13px)] sm:text-[13px] lg:text-sm text-white/90 max-w-full whitespace-nowrap font-medium leading-relaxed drop-shadow-md mx-auto transition-all duration-1000 delay-500 ${
+                isSentenceOneComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+              }`}>
+                A study-based ranking of OPM artists’ live performances, in partnership with The Fourth Wall.
+              </p>
             </div>
           </section>
 
@@ -237,8 +239,12 @@ export default function App() {
           </section>
 
           {/* Section 2: Interactive Philippine Music Scene Map (OPM Map) */}
-          <section id="ph-map" className="h-screen min-h-[560px] w-full max-w-full relative bg-transparent border-t border-white/10 overflow-hidden">
-            <PhilippineMapPage isEmbedded={true} onBackToHome={() => scrollToSection('hero')} />
+          <section id="ph-map" className="h-[100dvh] min-h-[540px] w-full max-w-full relative bg-transparent border-t border-white/10 overflow-hidden">
+            <PhilippineMapPage
+              isEmbedded={true}
+              isActivePage={activeIndex === 2}
+              onBackToHome={() => scrollToSection('hero')}
+            />
           </section>
 
           {/* Section 3: Interactive OPM Mini Games Page */}

@@ -41,8 +41,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           <div className="absolute inset-0 bg-black/70" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-12 py-12 sm:py-16">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12 items-start">
+        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 lg:px-12 py-10 sm:py-16">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-start">
             {/* Brand & Identity */}
             <div className="md:col-span-5 flex flex-col gap-4">
               <button
@@ -136,12 +136,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       {/* Legal Info Modal */}
       {activeLegalDoc && (
         <div
-          className="fixed inset-0 z-[1001] bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-[1001] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
           onClick={(e) => {
             if (e.target === e.currentTarget) setActiveLegalDoc(null);
           }}
         >
-          <div className="relative w-full max-w-md rounded-2xl bg-neutral-950 border border-white/15 p-6 sm:p-7 text-white shadow-2xl flex flex-col gap-4">
+          <div className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-neutral-950 border border-white/15 p-5 sm:p-7 text-white shadow-2xl flex flex-col gap-4 my-auto">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h4 className="text-lg font-extrabold font-display tracking-tight">
                 {activeLegalDoc === 'privacy' ? 'Privacy Policy' : 'Terms of Use'}

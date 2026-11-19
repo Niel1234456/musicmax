@@ -222,78 +222,158 @@ const CATEGORY_CARDS_MAP: Record<string, OpmCardItem[]> = {
   ]
 };
 
+interface ScoringRow {
+  label: string;
+  score: string;
+}
+
+interface TieBreakerRow {
+  step: string;
+  rule: string;
+}
+
+interface LevelDefinitionRow {
+  level: string;
+  description: string;
+}
+
 interface RankingCriterion {
   number: string;
   title: string;
   weight: string;
-  summary: string;
-  categoryNotes: string[];
+  summary?: string;
+  categoryNotes?: string[];
+  measuresTitle?: string;
+  measures?: string[];
+  scoringHeader?: string;
+  scoringRows?: ScoringRow[];
+  tieBreakerTitle?: string;
+  tieBreakers?: TieBreakerRow[];
+  levelRows?: LevelDefinitionRow[];
   icon: 'streams' | 'craft' | 'stage' | 'cultural' | 'accolades';
 }
 
 const SELECTION_CRITERIA: RankingCriterion[] = [
   {
     number: '01',
-    title: 'Streaming & Chart Dominance',
-    weight: '30% Weight',
-    summary:
-      'Measures verified digital streams across Spotify PH, YouTube Music, and Apple Music alongside sustained chart longevity within each OPM category.',
-    categoryNotes: [
-      'Evaluates total catalog streams (from breakout singles to 1B+ era anthems).',
-      'Rewards multi-month Spotify PH Top 50 and Billboard Philippines chart consistency.',
-      'Balances flagship solo hits and collaborative chart-toppers per category.'
+    title: 'Performance Activity',
+    weight: '01 of 06',
+    measuresTitle: 'Measures:',
+    measures: [
+      'Number of public performances in the last 12 months',
+      'Number of festivals and concerts',
+      'Number of mall, campus, and bar performances'
+    ],
+    scoringHeader: 'No. of Public Performances (Past 12 Months)',
+    scoringRows: [
+      { label: '10–14', score: '1' },
+      { label: '15–24', score: '2' },
+      { label: '25–39', score: '3' },
+      { label: '40–59', score: '4' },
+      { label: '60+', score: '5' }
     ],
     icon: 'streams'
   },
   {
     number: '02',
-    title: 'Touring Tier & Musical Identity',
-    weight: '25% Weight',
-    summary:
-      'Assesses songwriting originality, regional authenticity, live musicianship, and how distinctly an artist defines their touring category.',
-    categoryNotes: [
-      'Regional & Indie Standouts: Provincial roots, independent craft, and cult gig resonance.',
-      'Established Touring Artists: Multi-year catalog depth and proven nationwide headline draw.',
-      'Emerging Touring Artists: Rapid breakout momentum, fresh sound, and expanding city stops.'
+    title: 'Geographic Reach',
+    weight: '02 of 06',
+    measuresTitle: 'Measures:',
+    measures: [
+      'Number of cities performed in',
+      'Number of provinces performed in',
+      'Number of regions performed in'
     ],
-    icon: 'craft'
-  },
-  {
-    number: '03',
-    title: 'Live Stage & Nationwide Reach',
-    weight: '20% Weight',
-    summary:
-      'Tracks real-world concert draw, sold-out arena or gig circuits, and touring footprint across Metro Manila, Luzon, Visayas, and Mindanao.',
-    categoryNotes: [
-      'Prioritizes acts who consistently headline festivals, campuses, and major arenas.',
-      'Measures regional touring impact beyond Metro Manila into provincial stages.',
-      'Reflects live audience energy and unforgettable stage production quality.'
+    scoringHeader: 'Regions Performed In (Past 12 Months)',
+    scoringRows: [
+      { label: '1 region', score: '1' },
+      { label: '2 regions', score: '2' },
+      { label: '3 regions', score: '3' },
+      { label: '4 regions', score: '4' },
+      { label: '5+ regions', score: '5' }
     ],
     icon: 'stage'
   },
   {
+    number: '03',
+    title: 'Performance Diversity',
+    weight: '03 of 06',
+    measuresTitle: 'Measures / Event Types:',
+    measures: [
+      'Festivals',
+      'Campus events',
+      'Mall shows',
+      'Bars and music venues',
+      'LGU events',
+      'Tourism events'
+    ],
+    scoringHeader: 'No. of Event Types (Past 12 Months)',
+    scoringRows: [
+      { label: '1', score: '1' },
+      { label: '2', score: '2' },
+      { label: '3', score: '3' },
+      { label: '4', score: '4' },
+      { label: '5+', score: '5' }
+    ],
+    icon: 'craft'
+  },
+  {
     number: '04',
-    title: 'Cultural Impact & Viral Resonance',
-    weight: '15% Weight',
-    summary:
-      'Captures fan-community strength, nationwide sing-along anthem status, viral moments, and influence on contemporary Filipino music culture.',
-    categoryNotes: [
-      'Recognizes songs that became defining soundtracks for Filipino youth and gatherings.',
-      'Measures cross-platform cultural momentum and international OPM representation.',
-      'Values dedicated fandom engagement across digital and physical music spaces.'
+    title: 'Audience Pull',
+    weight: '04 of 06',
+    measuresTitle: 'Measures:',
+    measures: [
+      'Event reactions',
+      'Event comments',
+      'Event shares',
+      'User-generated content',
+      'Sold-out announcements',
+      'Repeat invitations from organizers',
+      'Social media mentions related to performances'
+    ],
+    scoringHeader: 'Engagement Level',
+    scoringRows: [
+      { label: 'Very Low', score: '1' },
+      { label: 'Low', score: '2' },
+      { label: 'Moderate', score: '3' },
+      { label: 'High', score: '4' },
+      { label: 'Very High', score: '5' }
     ],
     icon: 'cultural'
   },
   {
     number: '05',
-    title: 'Catalog Longevity & Accolades',
-    weight: '10% Weight',
-    summary:
-      'Considers career consistency, breakthrough milestones, and critical recognition from Awit Awards, Wish Music Awards, MYX, and industry peers.',
-    categoryNotes: [
-      'Honors enduring OPM icons whose classics remain staples decades after release.',
-      'Recognizes modern trailblazers earning major award wins and critical acclaim.',
-      'Balances legacy influence with current-era breakthroughs in every category list.'
+    title: 'Fanbase Strength & Momentum',
+    weight: '05 of 06',
+    measuresTitle: 'Measures:',
+    measures: ['Number of followers on Facebook'],
+    scoringHeader: 'Audience Base',
+    scoringRows: [
+      { label: 'Small and Declining (0–73,400)', score: '1' },
+      { label: 'Small but Stable (73,401–194,000)', score: '2' },
+      { label: 'Moderate and Stable (194,001–377,400)', score: '3' },
+      { label: 'Large and Growing (377,401–1,200,000)', score: '4' },
+      { label: 'Very Large and Active (1,200,001–6,300,000)', score: '5' }
+    ],
+    icon: 'streams'
+  },
+  {
+    number: '06',
+    title: 'Live Activity Sustainability',
+    weight: '06 of 06',
+    measuresTitle: 'Measures:',
+    measures: [
+      'Number of active months in the last 12 months',
+      'Consecutive months with performances',
+      'Consistency of appearances throughout the year'
+    ],
+    scoringHeader: 'Active Months with at Least 1 Performance',
+    scoringRows: [
+      { label: '2–3 months', score: '1' },
+      { label: '4–5 months', score: '2' },
+      { label: '6–7 months', score: '3' },
+      { label: '8–10 months', score: '4' },
+      { label: '11–12 months', score: '5' }
     ],
     icon: 'accolades'
   }
@@ -302,68 +382,44 @@ const SELECTION_CRITERIA: RankingCriterion[] = [
 const RANK_CALCULATION_STEPS: RankingCriterion[] = [
   {
     number: '01',
-    title: 'Data Normalization (0–100)',
-    weight: 'Step 01',
-    summary:
-      'Standardizes raw digital streams, chart longevity, and touring city counts onto a unified 0–100 index so OPM acts compare fairly across eras.',
+    title: 'Calculating the Rank',
+    weight: '01 of 03',
     categoryNotes: [
-      'Applies logarithmic scaling to verified Spotify PH and YouTube Music stream totals.',
-      'Balances multi-decade catalog accumulation against current-year chart velocity.',
-      'Removes extreme single-platform spikes to ensure consistent cross-platform scoring.'
+      'For each artist, sum up the scores for all the six dimensions.',
+      'The one with the highest score is rank 1, the second highest score is rank 2, and so on.'
     ],
-    icon: 'streams'
-  },
-  {
-    number: '02',
-    title: 'Weighted Composite Formula',
-    weight: 'Step 02',
-    summary:
-      'Computes every artist’s Composite Encore Score by combining the five Research Measurement weights totaling 100%.',
-    categoryNotes: [
-      'Score = (0.30 × Streams & Charts) + (0.25 × Musical Identity) + (0.20 × Live Reach).',
-      'Adds (0.15 × Cultural Impact) + (0.10 × Longevity & Accolades) for the final rating.',
-      'Artists within each category and region are ordered from highest Composite Score downward.'
+    tieBreakerTitle: 'Tie-Breaker Rule (If two artists have the same score):',
+    tieBreakers: [
+      { step: 'Tie-Breaker 1', rule: 'Higher Facebook following wins.' },
+      { step: 'Tie-Breaker 2', rule: 'Higher Performance Activity score wins.' },
+      { step: 'Tie-Breaker 3', rule: 'Higher Geographic Reach score wins.' },
+      { step: 'Tie-Breaker 4', rule: 'Higher Sustainability score wins.' },
+      { step: 'Tie-Breaker 5', rule: 'Higher total streams wins.' }
     ],
     icon: 'craft'
   },
   {
-    number: '03',
-    title: 'Touring & Regional Weighting',
-    weight: 'Step 03',
-    summary:
-      'Measures real-world concert reach across North Luzon, South Luzon, Visayas, and Mindanao based on verified city stops.',
+    number: '02',
+    title: 'Minimum Eligibility Criteria',
+    weight: '02 of 03',
     categoryNotes: [
-      'Counts unique provincial cities, campuses, and regional festival headlines.',
-      'Scores Regional & Indie Standouts by grassroots scene strength in their home island group.',
-      'Separates Established Touring veterans from fast-rising Emerging Touring acts.'
+      'Performed publicly at least 10 times in the last 12 months; OR',
+      'Participated in at least 3 major events, festivals, concerts, or ticketed shows in the last 12 months.'
     ],
-    icon: 'stage'
+    icon: 'streams'
   },
   {
-    number: '04',
-    title: 'Category & Tier Routing',
-    weight: 'Step 04',
-    summary:
-      'Assigns each artist to their matching OPM Encore category and regional bracket before finalizing rank numbers.',
-    categoryNotes: [
-      'Evaluates career tenure, venue scale, and live touring expansion trajectory.',
-      'Organizes Regional & Indie Standouts across North Luzon, South Luzon, Visayas, and Mindanao.',
-      'Ensures Emerging acts are benchmarked alongside peers in the same growth tier.'
+    number: '03',
+    title: 'Engagement Level',
+    weight: '03 of 03',
+    levelRows: [
+      { level: 'Very Low', description: 'no repeat bookings at all' },
+      { level: 'Low', description: 'no repeat bookings but with some activities' },
+      { level: 'Moderate', description: 'with some activities and repeat bookings' },
+      { level: 'High', description: 'with frequent invitations' },
+      { level: 'Very High', description: 'sold-out shows, repeat demand' }
     ],
     icon: 'cultural'
-  },
-  {
-    number: '05',
-    title: 'Tie-Breaker & Verification',
-    weight: 'Step 05',
-    summary:
-      'Resolves equal Composite Scores and verifies every spotlight placement against live performance logs and catalog credits.',
-    categoryNotes: [
-      'Primary tie-breaker prioritizes recent 12-month live touring footprint and chart stability.',
-      'Secondary tie-breaker compares flagship single streaming momentum across platforms.',
-      'Locks final sequential spotlight badges from TOP 01 onward.'
-    ],
-    icon: 'accolades'
   }
 ];
 
@@ -389,7 +445,35 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
   const [activeInfoModal, setActiveInfoModal] = useState<'measurement' | 'rank' | null>(null);
   const [criteriaIndex, setCriteriaIndex] = useState(0);
 
-  const activeCategoryKey: CategoryId = selectedCategory || hoveredCategory || DEFAULT_CATEGORY;
+  // Track viewport width to scale the 3D cover-flow carousel cleanly on mobile devices
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1024
+  );
+
+  useEffect(() => {
+    const handleResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const [categoryMobileIndex, setCategoryMobileIndex] = useState(0);
+
+  const isXxsScreen = viewportWidth < 360;
+  const isXsScreen = viewportWidth < 400;
+  const isSmScreen = viewportWidth < 640;
+  const isBelowMd = viewportWidth < 768;
+  const carouselCardWidth = isXxsScreen ? 152 : isXsScreen ? 170 : isSmScreen ? 196 : 280;
+  const carouselCardHeight = isXxsScreen ? 236 : isXsScreen ? 264 : isSmScreen ? 304 : 420;
+  const mobileCatCardWidth = isXxsScreen ? 156 : isXsScreen ? 176 : isSmScreen ? 200 : 228;
+  const mobileCatCardHeight = isXxsScreen ? 242 : isXsScreen ? 272 : isSmScreen ? 308 : 346;
+  const mobileCatSpacing = isXxsScreen ? 58 : isXsScreen ? 68 : isSmScreen ? 82 : 110;
+
+  const mobileCenteredCategory =
+    selectedCategory === null && isBelowMd
+      ? CATEGORY_CARDS_META[categoryMobileIndex]?.id
+      : undefined;
+  const activeCategoryKey: CategoryId =
+    selectedCategory || hoveredCategory || mobileCenteredCategory || DEFAULT_CATEGORY;
   const scheduledReleaseDate = selectedCategory ? CATEGORY_RELEASE_DATES[selectedCategory] : undefined;
   const cards =
     selectedCategory === 'Regional & Indie Standouts'
@@ -459,6 +543,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
       setHoveredCategory(null);
       setArtistViewMode('carousel');
       setCurrentIndex(0);
+      setCategoryMobileIndex(0);
       setIsArtistCardsScattered(false);
       rotatingTextRef.current?.reset?.();
     } else {
@@ -469,6 +554,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
       setActiveRegionalTab('North Luzon');
       setHoveredCategory(null);
       setArtistViewMode('carousel');
+      setCategoryMobileIndex(0);
       setIsArtistCardsScattered(false);
       setActiveInfoModal(null);
     }
@@ -530,8 +616,17 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
     setCurrentIndex((prev) => (prev + 1) % cards.length);
   };
 
+  const handleCategoryPrev = () => {
+    setCategoryMobileIndex((prev) => (prev - 1 + CATEGORY_CARDS_META.length) % CATEGORY_CARDS_META.length);
+  };
+
+  const handleCategoryNext = () => {
+    setCategoryMobileIndex((prev) => (prev + 1) % CATEGORY_CARDS_META.length);
+  };
+
   // Drag / Swipe handling to roll cards left and right
   const dragStartRef = useRef<number | null>(null);
+  const categoryDragStartRef = useRef<number | null>(null);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     dragStartRef.current = e.clientX;
@@ -551,14 +646,30 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
     }
   };
 
+  const handleCategoryPointerDown = (e: React.PointerEvent) => {
+    categoryDragStartRef.current = e.clientX;
+  };
+
+  const handleCategoryPointerUp = (e: React.PointerEvent) => {
+    if (categoryDragStartRef.current === null) return;
+    const diffX = e.clientX - categoryDragStartRef.current;
+    categoryDragStartRef.current = null;
+
+    if (diffX < -40) {
+      handleCategoryNext();
+    } else if (diffX > 40) {
+      handleCategoryPrev();
+    }
+  };
+
   return (
     <div 
       id="card-swap-container"
       ref={containerRef}
-      className="w-full min-h-screen relative flex flex-col items-center justify-between p-4 sm:p-5 overflow-hidden select-none bg-transparent"
+      className="w-full min-h-[100dvh] relative flex flex-col items-center justify-between p-3 sm:p-5 overflow-hidden select-none bg-transparent"
     >
       {/* Glassmorphism background inset with dynamic centered card reflection */}
-      <div className={`absolute inset-[15px] sm:inset-[18px] rounded-[12px] overflow-hidden border border-white/30 shadow-[inset_0_0_100px_rgba(255,255,255,0.2)] pointer-events-none z-0 transition-all duration-700 ease-out ${
+      <div className={`absolute inset-[8px] sm:inset-[18px] rounded-[12px] overflow-hidden border border-white/30 shadow-[inset_0_0_100px_rgba(255,255,255,0.2)] pointer-events-none z-0 transition-[transform,opacity] duration-700 ease-out will-change-[transform,opacity] ${
         isGlassVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.98]'
       }`}>
         {/* Dynamic artwork reflection - subtle blur so the image is clearly visible through the glass */}
@@ -567,30 +678,30 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
           src={activeCard.image}
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover scale-105 blur-lg opacity-65 transition-all duration-700 ease-out"
+          className="absolute inset-0 w-full h-full object-cover scale-105 blur-md opacity-60 transition-opacity duration-700 ease-out"
         />
         {/* Light glass surface overlay & soft gradient scrims */}
-        <div className="absolute inset-0 bg-black/35 backdrop-blur-md" />
+        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-black/30" />
       </div>
 
       {/* Ambient glass reflection highlights */}
-      <div className={`absolute top-10 left-10 w-[500px] h-[500px] bg-white/20 blur-3xl rounded-full pointer-events-none z-0 transition-opacity duration-700 ease-out ${
+      <div className={`absolute top-10 left-10 w-[240px] h-[240px] sm:w-[500px] sm:h-[500px] bg-white/15 rounded-full blur-3xl pointer-events-none z-0 transition-opacity duration-700 ease-out ${
         isGlassVisible ? 'opacity-100' : 'opacity-0'
       }`} />
-      <div className={`absolute bottom-10 right-10 w-[500px] h-[500px] bg-white/15 blur-3xl rounded-full pointer-events-none z-0 transition-opacity duration-700 ease-out ${
+      <div className={`absolute bottom-10 right-10 w-[240px] h-[240px] sm:w-[500px] sm:h-[500px] bg-white/10 rounded-full blur-3xl pointer-events-none z-0 transition-opacity duration-700 ease-out ${
         isGlassVisible ? 'opacity-100' : 'opacity-0'
       }`} />
 
       {/* Main Header Area - opening fade in transition when cards scatter */}
-      <div className={`relative z-10 flex flex-col items-center text-center w-full max-w-7xl mx-auto pt-6 transition-all duration-1000 ease-out ${
+      <div className={`relative z-10 flex flex-col items-center text-center w-full max-w-7xl mx-auto pt-14 sm:pt-18 px-2 sm:px-4 transition-all duration-1000 ease-out ${
         isScattered
           ? 'opacity-100 translate-y-0 pointer-events-auto'
           : 'opacity-0 -translate-y-8 pointer-events-none'
       }`}>
         {selectedCategory === null ? (
           <>
-            <h2 className="text-xl sm:text-[34px] md:text-[40px] lg:text-[48px] font-black tracking-tight text-white font-display drop-shadow-[0_10px_30px_rgba(0,0,0,0.8)] uppercase flex flex-wrap items-center justify-center gap-3 leading-tight">
+            <h2 className="text-xl sm:text-[34px] md:text-[40px] lg:text-[48px] font-black tracking-tight text-white font-display drop-shadow-[0_10px_30px_rgba(0,0,0,0.8)] uppercase flex flex-wrap items-center justify-center gap-2 sm:gap-3 leading-tight px-1">
               <span>TOP ARTIST PER</span>
               <RotatingText
                 ref={rotatingTextRef}
@@ -607,7 +718,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                 staggerFrom="first"
                 splitBy="characters"
                 elementLevelClassName="text-white font-black font-display tracking-tight"
-                mainClassName="inline-flex items-center justify-center max-w-full text-white font-black font-display text-xl sm:text-[34px] md:text-[40px] lg:text-[48px] leading-tight tracking-tight uppercase shadow-[0_0_24px_rgba(249,115,22,0.75)] border border-orange-400 rounded-xl px-2.5 sm:px-3.5 py-0.5"
+                mainClassName="inline-flex items-center justify-center max-w-full text-white font-black font-display text-lg sm:text-[34px] md:text-[40px] lg:text-[48px] leading-tight tracking-tight uppercase shadow-[0_0_24px_rgba(249,115,22,0.75)] border border-orange-400 rounded-xl px-2.5 sm:px-3.5 py-0.5"
               />
             </h2>
 
@@ -616,14 +727,14 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
             </p>
 
             {/* Research Measurement & Rank Calculation Actions */}
-            <div className="flex items-center justify-center flex-wrap gap-2.5 sm:gap-3 mt-4 px-2">
+            <div className="flex items-center justify-center flex-wrap gap-2 sm:gap-3 mt-3 sm:mt-4 px-2">
               <button
                 type="button"
                 onClick={() => {
                   setCriteriaIndex(0);
                   setActiveInfoModal('measurement');
                 }}
-                className="px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase transition-all duration-300 cursor-pointer border bg-white/10 hover:bg-white text-white hover:text-slate-950 border-white/30"
+                className="px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase transition-all duration-300 cursor-pointer border bg-white/10 hover:bg-white text-white hover:text-slate-950 border-white/30"
                 title="View research measurement"
               >
                 RESEARCH MEASUREMENT
@@ -635,7 +746,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                   setCriteriaIndex(0);
                   setActiveInfoModal('rank');
                 }}
-                className="px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase transition-all duration-300 cursor-pointer border bg-white/10 hover:bg-white text-white hover:text-slate-950 border-white/30"
+                className="px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase transition-all duration-300 cursor-pointer border bg-white/10 hover:bg-white text-white hover:text-slate-950 border-white/30"
                 title="View rank calculation"
               >
                 RANK CALCULATION
@@ -644,16 +755,16 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
           </>
         ) : (
           <>
-            <h2 className="text-xl sm:text-[34px] md:text-[40px] lg:text-[48px] font-black tracking-tight text-white font-display drop-shadow-[0_10px_30px_rgba(0,0,0,0.8)] uppercase leading-tight">
+            <h2 className="text-lg sm:text-[34px] md:text-[40px] lg:text-[48px] font-black tracking-tight text-white font-display drop-shadow-[0_10px_30px_rgba(0,0,0,0.8)] uppercase leading-tight">
               {selectedCategory}
             </h2>
 
             {/* Category Navigation & View Controls */}
-            <div className="flex items-center justify-center flex-wrap gap-2.5 sm:gap-3 mt-4 px-2">
+            <div className="flex items-center justify-center flex-wrap gap-1.5 sm:gap-3 mt-2.5 sm:mt-4 px-1 sm:px-2">
               <button
                 type="button"
                 onClick={handleBackToCategories}
-                className="px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase transition-all duration-300 cursor-pointer border bg-white text-slate-950 hover:bg-orange-500 hover:text-white border-white hover:border-orange-500 shadow-md"
+                className="px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase transition-all duration-300 cursor-pointer border bg-white text-slate-950 hover:bg-orange-500 hover:text-white border-white hover:border-orange-500 shadow-md whitespace-nowrap"
               >
                 ALL CATEGORIES
               </button>
@@ -662,7 +773,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                 <button
                   type="button"
                   onClick={() => setArtistViewMode((prev) => (prev === 'carousel' ? 'grid' : 'carousel'))}
-                  className="px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase transition-all duration-300 cursor-pointer border bg-white/10 hover:bg-white text-white hover:text-slate-950 border-white/30"
+                  className="px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase transition-all duration-300 cursor-pointer border bg-white/10 hover:bg-white text-white hover:text-slate-950 border-white/30 whitespace-nowrap"
                 >
                   {artistViewMode === 'carousel' ? `VIEW ALL ${cards.length}` : 'CARD STACK'}
                 </button>
@@ -674,7 +785,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                   setCriteriaIndex(0);
                   setActiveInfoModal('measurement');
                 }}
-                className="px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase transition-all duration-300 cursor-pointer border bg-white/10 hover:bg-white text-white hover:text-slate-950 border-white/30"
+                className="px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase transition-all duration-300 cursor-pointer border bg-white/10 hover:bg-white text-white hover:text-slate-950 border-white/30 whitespace-nowrap"
                 title="View research measurement"
               >
                 RESEARCH MEASUREMENT
@@ -686,19 +797,19 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                   setCriteriaIndex(0);
                   setActiveInfoModal('rank');
                 }}
-                className="px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase transition-all duration-300 cursor-pointer border bg-white/10 hover:bg-white text-white hover:text-slate-950 border-white/30"
+                className="px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase transition-all duration-300 cursor-pointer border bg-white/10 hover:bg-white text-white hover:text-slate-950 border-white/30 whitespace-nowrap"
                 title="View rank calculation"
               >
                 RANK CALCULATION
               </button>
             </div>
 
-            {/* Four Regional Tabs shown specifically for Regional & Indie Standouts */}
+            {/* Four Regional Tabs shown specifically for Regional & Indie Standouts - single straight row */}
             {selectedCategory === 'Regional & Indie Standouts' && (
               <div
                 role="tablist"
                 aria-label="Philippine regions"
-                className="flex items-center justify-center flex-wrap gap-2 sm:gap-2.5 mt-3.5 px-2"
+                className="w-full max-w-full flex items-center justify-center flex-nowrap gap-1 sm:gap-2.5 mt-2.5 sm:mt-3.5 px-1 sm:px-2 overflow-x-auto no-scrollbar"
               >
                 {REGIONAL_TABS.map((region) => {
                   const isActiveRegion = activeRegionalTab === region;
@@ -709,7 +820,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                       role="tab"
                       aria-selected={isActiveRegion}
                       onClick={() => handleRegionalTabSelect(region)}
-                      className={`px-4 py-1.5 rounded-full text-xs tracking-wider uppercase transition-all duration-200 cursor-pointer border whitespace-nowrap ${
+                      className={`px-1.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[clamp(8.5px,2.5vw,10.5px)] sm:text-xs tracking-[0.02em] sm:tracking-wider uppercase transition-all duration-200 cursor-pointer border whitespace-nowrap shrink-0 ${
                         isActiveRegion
                           ? 'bg-orange-500 text-white border-orange-400 shadow-[0_0_16px_rgba(249,115,22,0.55)] font-bold'
                           : 'bg-white/10 hover:bg-white/20 text-white/80 hover:text-white border-white/20 font-semibold'
@@ -726,96 +837,229 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
       </div>
 
       {/* Main Stage Area: Either 3 Category Cards OR Selected Category's Top Artists */}
-      <div className="relative z-20 w-full max-w-7xl mx-auto flex-1 flex items-center justify-center py-4 sm:py-6 px-3 sm:px-6 min-h-[460px] sm:min-h-[510px]">
+      <div className="relative z-20 w-full max-w-7xl mx-auto flex-1 flex items-center justify-center py-3 sm:py-6 px-2 sm:px-6 overflow-x-clip">
         <AnimatePresence mode="wait">
           {selectedCategory === null ? (
-            /* 3 Interactive Category Cards - Layered Depth Cascade matching reference layout */
-            <motion.div
-              key="category-cards-view"
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.35, ease: 'easeOut' }}
-              className="relative w-full max-w-6xl mx-auto flex flex-col md:block md:h-[470px] lg:h-[490px] gap-5 items-center justify-center"
-            >
-              {CATEGORY_CARDS_META.map((catMeta, idx) => {
-                const catCards = CATEGORY_CARDS_MAP[catMeta.id] || [];
-                const leadArtist = catCards[0];
-                const isCenterCard = idx === 1;
+            isBelowMd ? (
+              /* Mobile 3-Category Horizontal 3D Cover Flow Carousel matching reference screenshot */
+              <motion.div
+                key="category-cards-mobile-view"
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.35, ease: 'easeOut' }}
+                onPointerDown={handleCategoryPointerDown}
+                onPointerUp={handleCategoryPointerUp}
+                className="relative w-full flex items-center justify-center overflow-x-clip px-1 py-2"
+              >
+                {/* Left Roll Button */}
+                <button
+                  type="button"
+                  onClick={handleCategoryPrev}
+                  className={`absolute left-1 z-[60] w-8 h-8 rounded-full bg-black/75 hover:bg-orange-500 text-white hover:text-black backdrop-blur-md border border-white/35 flex items-center justify-center transition-all duration-700 shadow-xl active:scale-95 cursor-pointer ${
+                    isScattered ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-75 pointer-events-none'
+                  }`}
+                  aria-label="Previous category"
+                >
+                  <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
+                </button>
 
-                // Overlapping horizontal stepped cascade matching the reference image (upright)
-                const positionClasses = !isScattered
-                  ? idx === 0
-                    ? 'md:translate-x-0 md:scale-[0.9] md:-rotate-3 z-10'
-                    : idx === 1
-                      ? 'md:translate-x-0 md:scale-[1.03] z-30'
-                      : 'md:translate-x-0 md:scale-[0.9] md:rotate-3 z-20'
-                  : idx === 0
-                    ? 'md:-translate-x-[245px] lg:-translate-x-[305px] md:scale-[0.93] md:hover:scale-[0.97] z-20 hover:z-40'
-                    : idx === 1
-                      ? 'md:translate-x-0 md:scale-[1.04] md:hover:scale-[1.07] z-30 hover:z-40'
-                      : 'md:translate-x-[245px] lg:translate-x-[305px] md:scale-[0.93] md:hover:scale-[0.97] z-20 hover:z-40';
+                {/* 3-Card Cover Flow Stack contained inside glassmorphism overlay */}
+                <div
+                  className="relative z-10 flex items-center justify-center w-full"
+                  style={{ height: Math.ceil(mobileCatCardHeight * 1.04) + 32 }}
+                >
+                  {CATEGORY_CARDS_META.map((catMeta, idx) => {
+                    const catCards = CATEGORY_CARDS_MAP[catMeta.id] || [];
+                    const leadArtist = catCards[0];
 
-                return (
-                  <div
-                    key={catMeta.id}
-                    className={`w-[295px] sm:w-[315px] lg:w-[330px] md:absolute md:left-1/2 md:top-1/2 md:-ml-[157.5px] lg:-ml-[165px] md:-mt-[215px] lg:-mt-[225px] transition-all duration-1000 ease-out ${positionClasses}`}
-                    style={{
-                      opacity: isCardsVisible ? 1 : 0
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => isScattered && handleOpenCategory(catMeta.id)}
-                      onMouseEnter={() => setHoveredCategory(catMeta.id)}
-                      onMouseLeave={() => setHoveredCategory(null)}
-                      className={`group relative w-full h-[410px] sm:h-[430px] lg:h-[450px] rounded-[26px] overflow-hidden border ${
-                        isCenterCard
-                          ? 'border-white/35 shadow-[0_28px_70px_rgba(0,0,0,0.8)]'
-                          : 'border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.65)]'
-                      } hover:border-orange-400/80 bg-neutral-900 flex flex-col justify-end text-left transition-all duration-300 ${
-                        isScattered
-                          ? 'cursor-pointer pointer-events-auto'
-                          : 'pointer-events-none'
-                      }`}
-                    >
-                      {/* Full-bleed Clear Photography/Artwork */}
-                      <div className="absolute inset-0 w-full h-full">
-                        {leadArtist && (
-                          <img
-                            src={leadArtist.image}
-                            alt={catMeta.id}
-                            className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                          />
-                        )}
-                      </div>
+                    // Shortest cyclic offset among 3 category cards (-1, 0, +1)
+                    let offset =
+                      ((idx - categoryMobileIndex) % CATEGORY_CARDS_META.length +
+                        CATEGORY_CARDS_META.length) %
+                      CATEGORY_CARDS_META.length;
+                    if (offset > 1) offset -= CATEGORY_CARDS_META.length;
 
-                      {/* Progressive Frosted-Glass Overlay over Lower Half */}
+                    const isCurrentCenter = offset === 0;
+                    const translateX = isScattered ? offset * mobileCatSpacing : 0;
+                    const scale = isScattered
+                      ? (isCurrentCenter ? 1.04 : 0.84)
+                      : (isCurrentCenter ? 1.04 : 0.88);
+                    const rotate = isScattered ? 0 : offset * 2.5;
+                    const zIndex = isCurrentCenter ? 30 : 20;
+                    const opacity = !isCardsVisible
+                      ? 0
+                      : isScattered
+                        ? (isCurrentCenter ? 1 : 0.72)
+                        : (isCurrentCenter ? 1 : 0.72);
+
+                    return (
                       <div
-                        className="absolute inset-x-0 top-[46%] bottom-0 backdrop-blur-md bg-gradient-to-b from-black/15 via-black/65 to-black/85 pointer-events-none"
+                        key={catMeta.id}
+                        className="absolute transition-all duration-700 ease-out"
                         style={{
-                          WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 28%, black 100%)',
-                          maskImage: 'linear-gradient(to bottom, transparent 0%, black 28%, black 100%)'
+                          width: mobileCatCardWidth,
+                          height: mobileCatCardHeight,
+                          transform: `translateX(${translateX}px) scale(${scale}) rotate(${rotate}deg)`,
+                          zIndex,
+                          opacity
                         }}
-                      />
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!isScattered) return;
+                            if (!isCurrentCenter) {
+                              setCategoryMobileIndex(idx);
+                            } else {
+                              handleOpenCategory(catMeta.id);
+                            }
+                          }}
+                          className={`group relative w-full h-full rounded-[20px] overflow-hidden border ${
+                            isCurrentCenter
+                              ? 'border-white/35 shadow-[0_18px_40px_rgba(0,0,0,0.75)]'
+                              : 'border-white/20 shadow-[0_12px_28px_rgba(0,0,0,0.6)]'
+                          } hover:border-orange-400/80 bg-neutral-900 flex flex-col justify-end text-left transition-colors duration-300 ${
+                            isScattered ? 'cursor-pointer pointer-events-auto' : 'pointer-events-none'
+                          }`}
+                        >
+                          {/* Full-bleed Clear Photography/Artwork */}
+                          <div className="absolute inset-0 w-full h-full">
+                            {leadArtist && (
+                              <img
+                                src={leadArtist.image}
+                                alt={catMeta.id}
+                                className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                              />
+                            )}
+                          </div>
 
-                      {/* Bottom Frosted Card Content */}
-                      <div className="relative z-10 p-5 flex flex-col items-center gap-3.5 text-center">
-                        {/* Centered Category Title */}
-                        <h3 className="text-[18px] sm:text-[19px] font-bold text-white leading-snug tracking-tight drop-shadow-sm text-center w-full">
-                          {catMeta.id}
-                        </h3>
+                          {/* Seamless Lower Gradient Scrim (no maskImage/backdrop-filter seam during horizontal slide) */}
+                          <div
+                            className="absolute inset-0 pointer-events-none"
+                            style={{
+                              background:
+                                'linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 38%, rgba(0, 0, 0, 0.28) 58%, rgba(0, 0, 0, 0.72) 78%, rgba(0, 0, 0, 0.92) 100%)'
+                            }}
+                          />
 
-                        {/* View More Pill CTA matching landing page button size */}
-                        <span className="self-center px-8 py-3.5 rounded-full font-extrabold text-xs sm:text-sm tracking-wider uppercase bg-white group-hover:bg-[#c2410c] text-[#c2410c] group-hover:text-white border border-white group-hover:border-[#c2410c] shadow-[0_10px_25px_rgba(0,0,0,0.3)] group-hover:shadow-[0_12px_30px_rgba(194,65,12,0.45)] transition-all duration-300 text-center">
-                          VIEW MORE
-                        </span>
+                          {/* Bottom Frosted Card Content */}
+                          <div className="relative z-10 p-3 flex flex-col items-center gap-2 text-center">
+                            <h3 className="text-[13px] font-bold text-white leading-snug tracking-tight drop-shadow-sm text-center w-full">
+                              {catMeta.id}
+                            </h3>
+
+                            <span className="self-center px-4 py-1.5 rounded-full font-extrabold text-[10px] tracking-wider uppercase bg-white group-hover:bg-[#c2410c] text-[#c2410c] group-hover:text-white border border-white group-hover:border-[#c2410c] shadow-[0_8px_18px_rgba(0,0,0,0.3)] transition-all duration-300 text-center">
+                              VIEW MORE
+                            </span>
+                          </div>
+                        </button>
                       </div>
-                    </button>
-                  </div>
-                );
-              })}
-            </motion.div>
+                    );
+                  })}
+                </div>
+
+                {/* Right Roll Button */}
+                <button
+                  type="button"
+                  onClick={handleCategoryNext}
+                  className={`absolute right-1 z-[60] w-8 h-8 rounded-full bg-black/75 hover:bg-orange-500 text-white hover:text-black backdrop-blur-md border border-white/35 flex items-center justify-center transition-all duration-700 shadow-xl active:scale-95 cursor-pointer ${
+                    isScattered ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-75 pointer-events-none'
+                  }`}
+                  aria-label="Next category"
+                >
+                  <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+                </button>
+              </motion.div>
+            ) : (
+              /* 3 Interactive Category Cards - Desktop Stepped Depth Cascade */
+              <motion.div
+                key="category-cards-view"
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.35, ease: 'easeOut' }}
+                className="relative w-full max-w-6xl mx-auto md:block md:h-[470px] lg:h-[490px]"
+              >
+                {CATEGORY_CARDS_META.map((catMeta, idx) => {
+                  const catCards = CATEGORY_CARDS_MAP[catMeta.id] || [];
+                  const leadArtist = catCards[0];
+                  const isCenterCard = idx === 1;
+
+                  // Overlapping horizontal stepped cascade matching desktop layout
+                  const positionClasses = !isScattered
+                    ? idx === 0
+                      ? 'md:translate-x-0 md:scale-[0.9] md:-rotate-3 z-10'
+                      : idx === 1
+                        ? 'md:translate-x-0 md:scale-[1.03] z-30'
+                        : 'md:translate-x-0 md:scale-[0.9] md:rotate-3 z-20'
+                    : idx === 0
+                      ? 'md:-translate-x-[245px] lg:-translate-x-[305px] md:scale-[0.93] md:hover:scale-[0.97] z-20 hover:z-40'
+                      : idx === 1
+                        ? 'md:translate-x-0 md:scale-[1.04] md:hover:scale-[1.07] z-30 hover:z-40'
+                        : 'md:translate-x-[245px] lg:translate-x-[305px] md:scale-[0.93] md:hover:scale-[0.97] z-20 hover:z-40';
+
+                  return (
+                    <div
+                      key={catMeta.id}
+                      className={`w-[315px] lg:w-[330px] md:absolute md:left-1/2 md:top-1/2 md:-ml-[157.5px] lg:-ml-[165px] md:-mt-[215px] lg:-mt-[225px] transition-all duration-1000 ease-out ${positionClasses}`}
+                      style={{
+                        opacity: isCardsVisible ? 1 : 0
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => isScattered && handleOpenCategory(catMeta.id)}
+                        onMouseEnter={() => setHoveredCategory(catMeta.id)}
+                        onMouseLeave={() => setHoveredCategory(null)}
+                        className={`group relative w-full h-[430px] lg:h-[450px] rounded-[26px] overflow-hidden border ${
+                          isCenterCard
+                            ? 'border-white/35 shadow-[0_28px_70px_rgba(0,0,0,0.8)]'
+                            : 'border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.65)]'
+                        } hover:border-orange-400/80 bg-neutral-900 flex flex-col justify-end text-left transition-colors duration-300 ${
+                          isScattered
+                            ? 'cursor-pointer pointer-events-auto'
+                            : 'pointer-events-none'
+                        }`}
+                      >
+                        {/* Full-bleed Clear Photography/Artwork */}
+                        <div className="absolute inset-0 w-full h-full">
+                          {leadArtist && (
+                            <img
+                              src={leadArtist.image}
+                              alt={catMeta.id}
+                              className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                            />
+                          )}
+                        </div>
+
+                        {/* Seamless Lower Gradient Scrim (no maskImage/backdrop-filter seam during card transitions) */}
+                        <div
+                          className="absolute inset-0 pointer-events-none"
+                          style={{
+                            background:
+                              'linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.28) 60%, rgba(0, 0, 0, 0.72) 80%, rgba(0, 0, 0, 0.92) 100%)'
+                          }}
+                        />
+
+                        {/* Bottom Frosted Card Content */}
+                        <div className="relative z-10 p-5 flex flex-col items-center gap-3 text-center">
+                          {/* Centered Category Title */}
+                          <h3 className="text-[19px] font-bold text-white leading-snug tracking-tight drop-shadow-sm text-center w-full">
+                            {catMeta.id}
+                          </h3>
+
+                          {/* View More Pill CTA matching landing page button size */}
+                          <span className="self-center px-8 py-3.5 rounded-full font-extrabold text-xs sm:text-sm tracking-wider uppercase bg-white group-hover:bg-[#c2410c] text-[#c2410c] group-hover:text-white border border-white group-hover:border-[#c2410c] shadow-[0_10px_25px_rgba(0,0,0,0.3)] group-hover:shadow-[0_12px_30px_rgba(194,65,12,0.45)] transition-all duration-300 text-center">
+                            VIEW MORE
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                  );
+                })}
+              </motion.div>
+            )
           ) : scheduledReleaseDate ? (
             /* Upcoming Release Card (hides top artists for scheduled categories) */
             <motion.div
@@ -913,21 +1157,24 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
               transition={{ duration: 0.22, ease: 'easeOut' }}
               onPointerDown={handlePointerDown}
               onPointerUp={handlePointerUp}
-              className="relative w-full flex items-center justify-center min-h-[440px] sm:min-h-[480px]"
+              className="relative w-full flex items-center justify-center overflow-x-clip px-1 py-2"
             >
               {/* Left Roll Button */}
               <button
                 onClick={handlePrev}
-                className={`absolute left-1 sm:left-4 z-40 w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-black/60 hover:bg-orange-500 text-white hover:text-black backdrop-blur-md border border-white/20 flex items-center justify-center transition-all duration-700 shadow-xl hover:scale-110 active:scale-95 cursor-pointer ${
+                className={`absolute left-1 sm:left-4 z-[60] w-8 h-8 sm:w-13 sm:h-13 rounded-full bg-black/75 hover:bg-orange-500 text-white hover:text-black backdrop-blur-md border border-white/35 flex items-center justify-center transition-all duration-700 shadow-xl hover:scale-110 active:scale-95 cursor-pointer ${
                   isArtistCardsScattered ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-75 pointer-events-none'
                 }`}
                 aria-label="Previous card"
               >
-                <ChevronLeft className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.5]" />
+                <ChevronLeft className="w-4 h-4 sm:w-7 sm:h-7 stroke-[2.5]" />
               </button>
 
               {/* 3D Cover Flow Carousel Stack */}
-              <div className="relative flex items-center justify-center w-full h-[400px] sm:h-[460px]">
+              <div
+                className="relative z-10 flex items-center justify-center w-full"
+                style={{ height: Math.ceil(carouselCardHeight * 1.04) + (isSmScreen ? 32 : 40) }}
+              >
                 {cards.map((card, idx) => {
                   // Shortest cyclic offset calculation on a 25-card loop
                   let offset = ((idx - currentIndex) % cards.length + cards.length) % cards.length;
@@ -939,31 +1186,31 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                   const isCenter = offset === 0;
                   const sign = Math.sign(offset);
 
-                  // Render cards up to offset +-5 to fill all left and right empty space
-                  if (absOffset > 5) return null;
+                  // Keep mobile cleanly capped to ±2 cards so side cards stay compact inside the glass frame
+                  if (isSmScreen ? absOffset > 2 : absOffset > 5) return null;
 
-                  // Dense multi-card step translation filling left and right stages completely
-                  const spacingStep =
-                    absOffset === 0 ? 0 :
-                    absOffset === 1 ? 145 :
-                    absOffset === 2 ? 275 :
-                    absOffset === 3 ? 395 :
-                    absOffset === 4 ? 500 :
-                    590;
+                  // Dense multi-card step translation scaled for xxs/xs/sm/desktop viewports
+                  const spacingStep = isXxsScreen
+                    ? (absOffset === 0 ? 0 : absOffset === 1 ? 58 : 88)
+                    : isXsScreen
+                      ? (absOffset === 0 ? 0 : absOffset === 1 ? 68 : 102)
+                      : isSmScreen
+                        ? (absOffset === 0 ? 0 : absOffset === 1 ? 82 : 124)
+                        : (absOffset === 0 ? 0 : absOffset === 1 ? 145 : absOffset === 2 ? 275 : absOffset === 3 ? 395 : absOffset === 4 ? 500 : 590);
 
                   const targetTranslateX = sign * spacingStep;
                   const currentTranslateX = isArtistCardsScattered ? targetTranslateX : 0;
 
                   const targetScale =
-                    isCenter ? 1.05 :
-                    absOffset === 1 ? 0.88 :
-                    absOffset === 2 ? 0.76 :
+                    isCenter ? 1.04 :
+                    absOffset === 1 ? (isSmScreen ? 0.84 : 0.88) :
+                    absOffset === 2 ? (isSmScreen ? 0.68 : 0.76) :
                     absOffset === 3 ? 0.66 :
                     absOffset === 4 ? 0.58 :
                     0.50;
                   const currentScale = isArtistCardsScattered
                     ? targetScale
-                    : (isCenter ? 1.05 : Math.max(0.86, 1.0 - absOffset * 0.025));
+                    : (isCenter ? 1.04 : Math.max(0.84, 1.0 - absOffset * 0.025));
 
                   const currentRotate = isArtistCardsScattered ? 0 : (sign * absOffset * 2.2);
 
@@ -971,20 +1218,14 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
 
                   const targetOpacity =
                     isCenter ? 1 :
-                    absOffset === 1 ? 0.92 :
-                    absOffset === 2 ? 0.80 :
-                    absOffset === 3 ? 0.65 :
-                    absOffset === 4 ? 0.48 :
-                    0.32;
+                    absOffset === 1 ? 0.80 :
+                    absOffset === 2 ? (isSmScreen ? 0.56 : 0.64) :
+                    absOffset === 3 ? 0.50 :
+                    absOffset === 4 ? 0.36 :
+                    0.24;
                   const currentOpacity = isArtistCardsScattered
                     ? targetOpacity
                     : (absOffset <= 4 ? 1 - absOffset * 0.14 : 0);
-
-                  const blur =
-                    absOffset === 0 ? 'blur-0' :
-                    absOffset === 1 ? 'blur-[1px]' :
-                    absOffset === 2 ? 'blur-[1.5px]' :
-                    'blur-[2.5px]';
 
                   // Sequential rank badge matching the array index (0 -> TOP 01 to N)
                   const rankLabel = `TOP ${String(idx + 1).padStart(2, '0')}`;
@@ -993,12 +1234,12 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                     <div
                       key={`${selectedCategory}-${activeRegionalTab}-${idx}`}
                       onClick={() => isArtistCardsScattered && handleCardClick(idx)}
-                      className={`absolute transition-all duration-1000 ease-out rounded-[28px] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/20 bg-neutral-900 flex flex-col justify-between ${blur} ${
+                      className={`absolute transition-all duration-700 ease-out rounded-[18px] sm:rounded-[28px] overflow-hidden shadow-[0_14px_34px_rgba(0,0,0,0.5)] sm:shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/20 bg-neutral-900 flex flex-col justify-between ${
                         isArtistCardsScattered ? 'cursor-pointer pointer-events-auto' : 'pointer-events-none'
                       }`}
                       style={{
-                        width: 280,
-                        height: 420,
+                        width: carouselCardWidth,
+                        height: carouselCardHeight,
                         transform: `translateX(${currentTranslateX}px) scale(${currentScale}) rotate(${currentRotate}deg)`,
                         zIndex,
                         opacity: currentOpacity
@@ -1009,31 +1250,38 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                         <img
                           src={card.image}
                           alt={card.artist}
-                          className="w-full h-full object-cover"
+                          className={`w-full h-full object-cover transition-all duration-700 ${
+                            isCenter ? 'blur-0' : absOffset === 1 ? 'blur-[1px]' : 'blur-[2px]'
+                          }`}
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/20" />
                       </div>
 
                       {/* Top Badge (Artist Name & Permanent Rank Number TOP 01 to TOP 25) */}
-                      <div className="relative z-10 p-4 sm:p-5 flex items-center justify-between">
-                        <span className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-xs font-bold text-white tracking-wider border border-white/20 truncate max-w-[140px]">
+                      <div className="relative z-10 p-2.5 sm:p-5 flex items-center justify-between gap-1">
+                        <span className="px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-black/45 backdrop-blur-md text-[9.5px] sm:text-xs font-bold text-white tracking-wider border border-white/20 truncate max-w-[92px] sm:max-w-[140px]">
                           {card.artist}
                         </span>
-                        <span className="px-2.5 py-1 rounded-full bg-orange-500/90 backdrop-blur-md text-[11px] font-extrabold text-white tracking-wider shadow-lg shadow-orange-500/30 shrink-0">
+                        <span className="px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-orange-500/90 backdrop-blur-md text-[9px] sm:text-[11px] font-extrabold text-white tracking-wider shadow-lg shadow-orange-500/30 shrink-0">
                           {rankLabel}
                         </span>
                       </div>
 
                       {/* Bottom Details Section */}
-                      <div className="relative z-10 p-4 sm:p-5 flex flex-col gap-1">
-                        <div className="flex items-center justify-between text-[11px] font-bold text-orange-400 uppercase tracking-wider">
-                          <span>{card.genre}</span>
-                          {card.streams && <span className="text-white/60">{card.streams} Streams</span>}
+                      <div className="relative z-10 p-3 sm:p-5 flex flex-col gap-0.5 sm:gap-1">
+                        <div className="flex items-center justify-between text-[8.5px] sm:text-[11px] font-bold text-orange-400 uppercase tracking-wider gap-1">
+                          <span className="truncate">{card.genre}</span>
+                          {card.streams && (
+                            <span className="text-white/60 shrink-0">
+                              {card.streams}
+                              <span className="hidden sm:inline"> Streams</span>
+                            </span>
+                          )}
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-black text-white font-display leading-tight drop-shadow-md truncate">
+                        <h3 className="text-sm sm:text-2xl font-black text-white font-display leading-tight drop-shadow-md truncate">
                           {card.title}
                         </h3>
-                        <p className="text-xs text-white/80 line-clamp-2 mt-1 italic font-normal leading-relaxed">
+                        <p className="text-[9.5px] sm:text-xs text-white/80 line-clamp-2 mt-0.5 sm:mt-1 italic font-normal leading-snug sm:leading-relaxed">
                           "{card.tagline}"
                         </p>
                       </div>
@@ -1045,12 +1293,12 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
               {/* Right Roll Button */}
               <button
                 onClick={handleNext}
-                className={`absolute right-1 sm:right-4 z-40 w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-black/60 hover:bg-orange-500 text-white hover:text-black backdrop-blur-md border border-white/20 flex items-center justify-center transition-all duration-700 shadow-xl hover:scale-110 active:scale-95 cursor-pointer ${
+                className={`absolute right-1 sm:right-4 z-[60] w-8 h-8 sm:w-13 sm:h-13 rounded-full bg-black/75 hover:bg-orange-500 text-white hover:text-black backdrop-blur-md border border-white/35 flex items-center justify-center transition-all duration-700 shadow-xl hover:scale-110 active:scale-95 cursor-pointer ${
                   isArtistCardsScattered ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-75 pointer-events-none'
                 }`}
                 aria-label="Next card"
               >
-                <ChevronRight className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.5]" />
+                <ChevronRight className="w-4 h-4 sm:w-7 sm:h-7 stroke-[2.5]" />
               </button>
             </motion.div>
           )}
@@ -1088,7 +1336,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                       className="flex items-center gap-2.5 sm:gap-3 pr-8 sm:pr-10 shrink-0"
                     >
                       <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.12em] text-white/85 whitespace-nowrap drop-shadow-sm">
-                        Researched and Prepared by:
+                        Research in partnership with:
                       </span>
                       <img
                         src={fourthWallLogoImg}
@@ -1122,7 +1370,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
             onClick={(e) => {
               if (e.target === e.currentTarget) setActiveInfoModal(null);
             }}
-            className="fixed inset-0 z-[1001] bg-black/85 backdrop-blur-md flex items-center justify-center p-5 sm:p-8"
+            className="fixed inset-0 z-[1001] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 overflow-y-auto"
           >
             {(() => {
               const modalItems =
@@ -1138,10 +1386,10 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                   animate={{ opacity: 1, scale: 1, y: 0, rotate: -1.2 }}
                   exit={{ opacity: 0, scale: 0.92, y: 16, rotate: 0 }}
                   transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-                  className="relative w-full max-w-[410px] sm:max-w-[440px] [filter:drop-shadow(0_28px_55px_rgba(0,0,0,0.85))]"
+                  className="relative w-full max-w-[calc(100vw-2rem)] sm:max-w-[490px] my-auto [filter:drop-shadow(0_28px_55px_rgba(0,0,0,0.85))]"
                 >
-                  {/* Protruding Top-Left White-Bordered Number Circle (01 - 05) */}
-                  <div className="absolute -top-5 -left-4 sm:-top-6 sm:-left-5 z-30 w-[74px] h-[74px] sm:w-[84px] sm:h-[84px] rounded-full bg-white p-[7px] sm:p-[8px] flex items-center justify-center">
+                  {/* Protruding Top-Left White-Bordered Number Circle (01 - 06) */}
+                  <div className="absolute -top-4 -left-2 sm:-top-6 sm:-left-5 z-30 w-[64px] h-[64px] sm:w-[84px] sm:h-[84px] rounded-full bg-white p-[6px] sm:p-[8px] flex items-center justify-center">
                     <div className="w-full h-full rounded-full bg-[#f47c4b] flex items-center justify-center overflow-hidden">
                       <AnimatePresence mode="wait">
                         <motion.span
@@ -1150,7 +1398,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -8 }}
                           transition={{ duration: 0.18 }}
-                          className="text-2xl sm:text-[28px] font-black tracking-tight text-[#2d0c04] font-display select-none"
+                          className="text-xl sm:text-[28px] font-black tracking-tight text-[#2d0c04] font-display select-none"
                         >
                           {item.number}
                         </motion.span>
@@ -1159,10 +1407,10 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                   </div>
 
                   {/* Outer Crisp White Die-Cut Frame */}
-                  <div className="relative bg-white rounded-[32px] p-3.5 sm:p-4">
+                  <div className="relative bg-white rounded-[28px] sm:rounded-[32px] p-3 sm:p-4">
                     <div className="relative">
                       {/* Inner Coral-Orange Card Surface */}
-                      <div className="relative bg-[#f47c4b] rounded-[22px] pt-7 sm:pt-8 pb-20 px-5 sm:px-6 text-[#2d0c04] overflow-hidden min-h-[390px] sm:min-h-[410px] flex flex-col justify-between">
+                      <div className="relative bg-[#f47c4b] rounded-[20px] sm:rounded-[22px] pt-5 sm:pt-7 pb-20 px-4 sm:px-6 text-[#2d0c04] overflow-hidden min-h-[380px] sm:min-h-[430px] flex flex-col justify-between">
                       {/* Top Bar: Modal Eyebrow & Close Button */}
                       <div className="flex items-center justify-between gap-2 pl-12 sm:pl-14">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#2d0c04]/10 text-[#2d0c04] text-[10px] font-black uppercase tracking-wider">
@@ -1182,7 +1430,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                       </div>
 
                       {/* Slide Content */}
-                      <div className="flex-1 flex flex-col justify-center py-4">
+                      <div className="flex-1 flex flex-col justify-center py-3">
                         <AnimatePresence mode="wait">
                           <motion.div
                             key={`${activeInfoModal}-${item.number}`}
@@ -1190,27 +1438,124 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                             animate={{ opacity: 1, x: 0 }}
                             exit={{ opacity: 0, x: -14 }}
                             transition={{ duration: 0.2, ease: 'easeOut' }}
-                            className="flex flex-col gap-3"
+                            className="flex flex-col gap-2.5"
                           >
-                            <h3 className="text-2xl sm:text-[28px] font-black font-display tracking-tight text-[#2d0c04] leading-[1.12]">
+                            <h3 className="text-xl sm:text-[26px] font-black font-display tracking-tight text-[#2d0c04] leading-[1.12]">
                               {item.title}
                             </h3>
 
-                            <p className="text-[13px] sm:text-sm font-semibold text-[#3a1207] leading-relaxed">
-                              {item.summary}
-                            </p>
+                            {item.measures && item.scoringRows ? (
+                              <>
+                                {/* Measures Block */}
+                                <div className="flex flex-col gap-1">
+                                  <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-[#2d0c04]/85">
+                                    {item.measuresTitle || 'Measures:'}
+                                  </span>
+                                  <ul
+                                    className={`grid gap-x-3 gap-y-1 ${
+                                      item.measures.length >= 6 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+                                    }`}
+                                  >
+                                    {item.measures.map((measure, mIdx) => (
+                                      <li
+                                        key={mIdx}
+                                        className="flex items-start gap-1.5 text-[11.5px] sm:text-xs font-semibold text-[#2d0c04]/95 leading-snug"
+                                      >
+                                        <span className="w-1.5 h-1.5 rounded-full bg-[#2d0c04] mt-1.5 shrink-0" />
+                                        <span>{measure}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
 
-                            <ul className="mt-1 pt-3 border-t border-[#2d0c04]/15 flex flex-col gap-1.5">
-                              {item.categoryNotes.map((note, nIdx) => (
-                                <li
-                                  key={nIdx}
-                                  className="flex items-start gap-2 text-[11.5px] sm:text-xs font-medium text-[#2d0c04]/90 leading-snug"
-                                >
-                                  <span className="w-1.5 h-1.5 rounded-full bg-[#2d0c04] mt-1.5 shrink-0" />
-                                  <span>{note}</span>
-                                </li>
-                              ))}
-                            </ul>
+                                {/* Scoring Rubric Table */}
+                                <div className="mt-1 pt-2.5 border-t border-[#2d0c04]/15 flex flex-col gap-1.5">
+                                  <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-[#2d0c04]/85">
+                                    Scoring:
+                                  </span>
+                                  <div className="rounded-xl bg-[#2d0c04]/8 border border-[#2d0c04]/15 overflow-hidden">
+                                    <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-[#2d0c04]/12 text-[10.5px] sm:text-[11px] font-extrabold text-[#2d0c04]">
+                                      <span>{item.scoringHeader}</span>
+                                      <span className="shrink-0">Score</span>
+                                    </div>
+                                    <div className="divide-y divide-[#2d0c04]/10">
+                                      {item.scoringRows.map((row, rIdx) => (
+                                        <div
+                                          key={rIdx}
+                                          className="flex items-center justify-between gap-2 px-3 py-1 text-[11px] sm:text-xs font-semibold text-[#2d0c04]/95"
+                                        >
+                                          <span className="leading-snug">{row.label}</span>
+                                          <span className="font-black text-[#2d0c04] tabular-nums shrink-0 px-1.5 py-0.2 rounded bg-white/40">
+                                            {row.score}
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </div>
+                              </>
+                            ) : item.levelRows ? (
+                              <div className="mt-1 rounded-xl bg-[#2d0c04]/8 border border-[#2d0c04]/15 overflow-hidden divide-y divide-[#2d0c04]/10">
+                                {item.levelRows.map((row, lIdx) => (
+                                  <div
+                                    key={lIdx}
+                                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3 px-3 py-2 text-[11.5px] sm:text-xs"
+                                  >
+                                    <span className="font-black text-[#2d0c04] shrink-0">
+                                      {row.level}
+                                    </span>
+                                    <span className="font-semibold italic text-[#2d0c04]/90 sm:text-right leading-snug">
+                                      {row.description}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <>
+                                {item.summary && (
+                                  <p className="text-[13px] sm:text-sm font-semibold text-[#3a1207] leading-relaxed">
+                                    {item.summary}
+                                  </p>
+                                )}
+
+                                {item.categoryNotes && (
+                                  <ul className="mt-1 pt-2.5 border-t border-[#2d0c04]/15 flex flex-col gap-2">
+                                    {item.categoryNotes.map((note, nIdx) => (
+                                      <li
+                                        key={nIdx}
+                                        className="flex items-start gap-2 text-xs sm:text-[13px] font-semibold text-[#2d0c04]/95 leading-snug"
+                                      >
+                                        <span className="w-1.5 h-1.5 rounded-full bg-[#2d0c04] mt-1.5 shrink-0" />
+                                        <span>{note}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+
+                                {item.tieBreakers && (
+                                  <div className="mt-1 pt-2.5 border-t border-[#2d0c04]/15 flex flex-col gap-1.5">
+                                    <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-[#2d0c04]/85">
+                                      {item.tieBreakerTitle || 'Tie-Breaker Rule:'}
+                                    </span>
+                                    <div className="rounded-xl bg-[#2d0c04]/8 border border-[#2d0c04]/15 overflow-hidden divide-y divide-[#2d0c04]/10">
+                                      {item.tieBreakers.map((tb, tIdx) => (
+                                        <div
+                                          key={tIdx}
+                                          className="flex items-start gap-2 px-3 py-1.5 text-[11px] sm:text-xs leading-snug"
+                                        >
+                                          <span className="font-black text-[#2d0c04] shrink-0">
+                                            {tb.step}:
+                                          </span>
+                                          <span className="font-semibold text-[#2d0c04]/95">
+                                            {tb.rule}
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </>
+                            )}
                           </motion.div>
                         </AnimatePresence>
                       </div>

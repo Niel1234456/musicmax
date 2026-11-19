@@ -159,7 +159,7 @@ function getSculptedTerrainZ(
   return z;
 }
 
-// Procedural high-detail terrain albedo + bump + roughness maps (zero external files)
+// Procedural high-detail terrain albedo + bump + roughness maps (no external files)
 function createTerrainTextures(disposables: Disposables) {
   const size = 512;
 
@@ -916,9 +916,9 @@ export const Performance3DWorldOverlay: React.FC<{
         }
 
         const startTime = performance.now();
-        const animate = () => {
+        const animate = (now: number) => {
           if (disposed) return;
-          const t = ((performance.now() - startTime) % 2200) / 2200;
+          const t = ((now - startTime) % 2200) / 2200;
           if (outerRingMesh) {
             const scale = 0.85 + t * 0.75;
             outerRingMesh.scale.set(scale, scale, 1);

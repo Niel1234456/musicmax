@@ -19,8 +19,10 @@
 .back{position:absolute;left:4%;right:4%;top:24%;bottom:0;border-radius:.3cqw .3cqw 0 0;
   background:var(--fleck),var(--fiber),repeating-linear-gradient(90deg,rgba(40,20,5,.13) 0 .18cqw,transparent .18cqw .55cqw),var(--mottle),
    linear-gradient(180deg,rgba(20,8,0,.5),rgba(20,8,0,0) 40%),linear-gradient(90deg,rgba(20,8,0,.4),transparent 7%,transparent 93%,rgba(20,8,0,.4)),#8c5f31;
-  box-shadow:inset 0 0 0 .15cqw rgba(0,0,0,.12)}
-.back::before{content:"";position:absolute;left:0;right:0;top:0;height:1.7cqw;background:var(--flute) repeat-x 0 0/2.8cqw 1.7cqw;box-shadow:0 .3cqw .6cqw rgba(0,0,0,.3)}
+  box-shadow:inset 0 0 0 .15cqw rgba(0,0,0,.12);
+  clip-path:polygon(3% 0,97% 0,100% 34.25%,100% 100%,0 100%,0 34.25%)}
+.stage:not(.open) .back{clip-path:polygon(3.3% .4%,96.7% .4%,99.8% 34.25%,100% 100%,0 100%,.2% 34.25%)}
+.back::before{content:"";position:absolute;left:3%;right:3%;top:0;height:1.7cqw;background:var(--flute) repeat-x 0 0/2.8cqw 1.7cqw;box-shadow:0 .3cqw .6cqw rgba(0,0,0,.3)}
 
 /* ---------- thank-you style cards ---------- */
 .card{position:absolute;top:3%;bottom:34%;width:20%;border-radius:1.3cqw;overflow:hidden;
@@ -62,26 +64,27 @@
    linear-gradient(90deg,rgba(40,20,5,.32),transparent 4%,transparent 96%,rgba(40,20,5,.32)),#c58d50;
   box-shadow:0 1.4cqw 2.6cqw rgba(30,15,5,.4)}
 .front::before{content:"";position:absolute;left:0;right:0;top:0;height:1.7cqw;background:var(--flute) repeat-x 0 0/2.8cqw 1.7cqw;box-shadow:0 .3cqw .5cqw rgba(0,0,0,.28);z-index:2}
-.front::after{content:"";position:absolute;left:0;right:0;top:38%;height:.55cqw;background:linear-gradient(180deg,rgba(40,20,5,.22),rgba(255,235,190,.2));pointer-events:none}
-.tape{position:absolute;left:12%;top:-1cqw;width:7.5cqw;height:21cqw;z-index:3;
+.tape{position:absolute;left:10%;top:-1cqw;width:6.5cqw;height:17.5cqw;z-index:3;
   background:var(--fiber),linear-gradient(90deg,rgba(226,188,126,.85),rgba(252,230,182,.78) 42%,rgba(222,182,120,.85));
   box-shadow:.15cqw 0 .4cqw rgba(0,0,0,.28);
   clip-path:polygon(0 0,100% 0,100% 84%,88% 88%,75% 82%,62% 89%,50% 83%,38% 90%,25% 84%,12% 89%,0 84%)}
-.ciao{position:absolute;left:0;right:0;top:15%;text-align:center;font:400 12cqw/1 "DM Serif Display",Georgia,serif;letter-spacing:.01em;
+.ciao{position:absolute;left:18%;right:24%;top:24%;text-align:center;white-space:nowrap;font:400 6.4cqw/1 "DM Serif Display",Georgia,serif;letter-spacing:.02em;
   color:rgba(46,22,6,.84);mix-blend-mode:multiply;filter:url(#rough);z-index:2}
 .up{position:absolute;left:7%;bottom:7%;display:flex;align-items:center;gap:.8cqw;color:rgba(46,22,6,.72);mix-blend-mode:multiply;
-  font:800 1.1cqw/1.1 Archivo,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;z-index:2}
-.up svg{width:3.2cqw;height:3.2cqw}
-.ship{position:absolute;right:8%;top:19%;width:15.5cqw;padding:1.1cqw 1.3cqw;background:#f6efdf;color:#2a1a0c;transform:rotate(2.2deg);z-index:2;
-  box-shadow:0 .2cqw .7cqw rgba(0,0,0,.35),inset 0 0 0 .15cqw rgba(0,0,0,.08);font:800 .95cqw/1.2 Archivo,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+  font:800 1.05cqw/1.1 Archivo,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;z-index:2}
+.up svg{width:3cqw;height:3cqw}
+.ship{position:absolute;right:6.5%;top:13%;width:14.5cqw;padding:.9cqw 1.1cqw;background:#f6efdf;color:#2a1a0c;transform:rotate(2deg);z-index:2;
+  box-shadow:0 .2cqw .7cqw rgba(0,0,0,.35),inset 0 0 0 .15cqw rgba(0,0,0,.08);font:800 .9cqw/1.15 Archivo,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .ship b{display:block;font-weight:800;opacity:.6}
-.ship span{display:block;font:800 2.4cqw/1.1 Archivo,Arial,sans-serif;font-stretch:85%;letter-spacing:0;margin:.2cqw 0 .8cqw}
-.ship i{display:block;height:3cqw;background:repeating-linear-gradient(90deg,#2a1a0c 0 .14cqw,transparent .14cqw .3cqw,#2a1a0c .3cqw .62cqw,transparent .62cqw .78cqw,#2a1a0c .78cqw .86cqw,transparent .86cqw 1.08cqw)}
-.ship small{display:block;margin-top:.5cqw;font-size:.8cqw;opacity:.6}
-.clasp{position:absolute;right:7%;bottom:-4cqw;width:11cqw;height:11cqw;border-radius:50%;border:0;cursor:pointer;z-index:3;
+.ship span{display:block;font:800 2.15cqw/1.08 Archivo,Arial,sans-serif;font-stretch:85%;letter-spacing:0;margin:.15cqw 0 .55cqw}
+.ship i{display:block;height:2.4cqw;background:repeating-linear-gradient(90deg,#2a1a0c 0 .14cqw,transparent .14cqw .3cqw,#2a1a0c .3cqw .62cqw,transparent .62cqw .78cqw,#2a1a0c .78cqw .86cqw,transparent .86cqw 1.08cqw)}
+.ship small{display:block;margin-top:.4cqw;font-size:.66cqw;letter-spacing:.03em;white-space:nowrap;opacity:.65}
+.clasp{position:absolute;right:7.5%;bottom:1.9cqw;width:7.8cqw;height:7.8cqw;border-radius:50%;border:0;cursor:pointer;z-index:3;
   background:radial-gradient(circle at 38% 32%,#ffa35c,#e2551a);
-  box-shadow:inset 0 0 0 .5cqw #ffd9a6,inset 0 0 0 .62cqw rgba(60,20,0,.35),0 .3cqw .9cqw rgba(0,0,0,.4)}
-.clasp::after{content:"OPEN";position:absolute;left:0;right:0;top:15%;text-align:center;font:900 1.7cqw/1 Archivo,Arial,sans-serif;letter-spacing:.06em;color:#3a1606}
+  box-shadow:inset 0 0 0 .4cqw #ffd9a6,inset 0 0 0 .52cqw rgba(60,20,0,.35),0 .35cqw .9cqw rgba(0,0,0,.42);
+  transition:filter .2s ease}
+.clasp:hover{filter:brightness(1.06)}
+.clasp::after{content:"OPEN";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:900 1.45cqw/1 Archivo,Arial,sans-serif;letter-spacing:.06em;color:#3a1606}
 .stage.open .clasp::after{content:"CLOSE"}
 .clasp:focus-visible{outline:.4cqw solid #fff3dc;outline-offset:.5cqw}
 @media (prefers-reduced-motion:reduce){.card{animation:none;transition:none}}
@@ -111,10 +114,38 @@
   mix-blend-mode:soft-light}
 .card:hover::after{opacity:1}
 
+/* ---------- locked weekly card state ---------- */
+.card.locked>img{filter:grayscale(.15) brightness(1.02) blur(.5px);transition:filter .4s ease}
+.card .card-lock-overlay{
+  position:absolute;inset:0;z-index:5;border-radius:inherit;
+  background:linear-gradient(180deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.46) 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5cqw;
+  padding:3.2cqw 1cqw 1.4cqw;text-align:center;color:#2d0c04;pointer-events:none;
+}
+.card-lock-badge{
+  width:5.8cqw;height:5.8cqw;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:#ffffff;border:.24cqw solid rgba(244,124,75,.85);
+  box-shadow:0 .6cqw 1.6cqw rgba(45,12,4,.18);color:#e85d22;
+}
+.card-lock-badge svg{width:2.7cqw;height:2.7cqw}
+.card-lock-date{
+  display:flex;flex-direction:column;align-items:center;gap:.25cqw;
+  padding:.5cqw .9cqw;border-radius:.9cqw;
+  background:rgba(255,255,255,.96);border:.14cqw solid rgba(45,12,4,.14);
+  box-shadow:0 .35cqw 1cqw rgba(45,12,4,.12);
+}
+.card-lock-date small{
+  font:800 .8cqw/1 Archivo,Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#c2410c;
+}
+.card-lock-date strong{
+  font:900 1.35cqw/1.1 Archivo,Arial,sans-serif;letter-spacing:.02em;color:#2d0c04;white-space:nowrap;
+}
+
 /* ---------- lid flaps: fold open to reveal the cards ---------- */
 .lid{position:absolute;left:4%;right:4%;top:0;bottom:0;pointer-events:none;filter:drop-shadow(0 .35cqw .5cqw rgba(30,15,5,.35))}
 .lid.lf{z-index:6}
-.flap{position:absolute;left:0;right:0;pointer-events:none;
+.flap{position:absolute;left:0;right:0;pointer-events:none;will-change:transform,clip-path;
   background:var(--fleck),var(--scuff),var(--fiber),repeating-linear-gradient(90deg,rgba(60,30,5,.1) 0 .18cqw,transparent .18cqw .55cqw),var(--mottle),
    linear-gradient(180deg,rgba(255,240,200,.28),rgba(255,240,200,.06)),#d2a062;
   box-shadow:inset 0 0 0 .2cqw rgba(60,30,5,.38),inset 0 -.6cqw 1.2cqw rgba(60,30,5,.18);
@@ -129,8 +160,8 @@
 .stage.open .fflap{transform:scaleY(-.62);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
 .flap .ft,.flap .st{position:absolute;z-index:1;
   background:var(--fiber),linear-gradient(90deg,rgba(226,188,126,.88),rgba(252,230,182,.82) 42%,rgba(222,182,120,.88));box-shadow:.1cqw 0 .3cqw rgba(0,0,0,.22)}
-.flap .ft{left:12%;top:0;bottom:0;width:7.5cqw}
-.flap .st{left:0;right:0;height:1.1cqw}
+.flap .ft{left:10%;top:0;bottom:0;width:6.5cqw}
+.flap .st{left:0;right:0;height:.95cqw}
 .rflap .st{bottom:0}.fflap .st{top:0}
 .clasp{animation:nudge 2.4s ease-in-out infinite}
 .stage.open .clasp{animation:none}

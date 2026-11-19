@@ -1,6 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Lock, ScrollText, X } from 'lucide-react';
 import bgVideo from '../assets/images/public/Image Crop with Black Footer.mp4';
-import { CIAO_CARDS } from './ciaoCardData';
+import {
+  CIAO_CARDS,
+  CiaoCardData,
+  formatTimeUntilUnlock,
+  getCardUnlockTimestamp,
+  isCardUnlocked,
+} from './ciaoCardData';
 import { FoldText } from './FoldText';
 import { OPM_QUIZ_DATA } from './opmQuizData';
 import confetti from 'canvas-confetti';
@@ -17,6 +25,138 @@ const getOrdinal = (n: number) => {
   const suffixes = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
   return n + (suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0]);
+};
+
+const GAME_MECHANICS_GUIDELINES = [
+  {
+    number: 1,
+    title: 'Question Coverage',
+    description:
+      'All questions will be related to Original Pilipino Music (OPM), featuring both solo artists and groups.',
+  },
+  {
+    number: 2,
+    title: 'Weekly Questions',
+    description: 'A new set of questions will be released every week.',
+  },
+  {
+    number: 3,
+    title: 'Winner Selection',
+    description:
+      'Three winners will be selected each week, with no particular ranking or order.',
+  },
+  {
+    number: 4,
+    title: 'Prizes',
+    description:
+      'Each weekly winner will have the chance to receive a surprise digital voucher.',
+  },
+  {
+    number: 5,
+    title: 'Winner Notification',
+    description:
+      'Once the winners have been verified and confirmed, the administrator will contact them through the email addresses they provided.',
+  },
+] as const;
+
+const TrophySparkleIcon: React.FC<{ className?: string }> = ({
+  className = 'w-40 sm:w-44 h-auto overflow-visible select-none pointer-events-none drop-shadow-sm',
+}) => {
+  const uid = React.useId().replace(/:/g, '');
+  const cupId = `trophyCupGold-${uid}`;
+  const rimId = `trophyRimHighlight-${uid}`;
+  const handleId = `trophyHandleGradient-${uid}`;
+  const baseTopId = `trophyPedestalTop-${uid}`;
+  const baseBottomId = `trophyPedestalBottom-${uid}`;
+  const rayPinkId = `shootingRayPink-${uid}`;
+  const rayBlueId = `shootingRayBlue-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 200 112"
+      className={className}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={cupId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffd84d" />
+          <stop offset="45%" stopColor="#ffb326" />
+          <stop offset="100%" stopColor="#f58e07" />
+        </linearGradient>
+        <linearGradient id={rimId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fff8cf" />
+          <stop offset="100%" stopColor="#ffd242" />
+        </linearGradient>
+        <linearGradient id={handleId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffa71a" />
+          <stop offset="100%" stopColor="#e07500" />
+        </linearGradient>
+        <linearGradient id={baseTopId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#aa5a24" />
+          <stop offset="100%" stopColor="#874114" />
+        </linearGradient>
+        <linearGradient id={baseBottomId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#914717" />
+          <stop offset="100%" stopColor="#6e330d" />
+        </linearGradient>
+        <linearGradient id={rayPinkId} x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stopColor="#f48fb1" stopOpacity="0" />
+          <stop offset="100%" stopColor="#f48fb1" />
+        </linearGradient>
+        <linearGradient id={rayBlueId} x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stopColor="#90caf9" stopOpacity="0" />
+          <stop offset="100%" stopColor="#90caf9" />
+        </linearGradient>
+      </defs>
+
+      {/* Shooting Star Rays to top right */}
+      <path d="M 125 44 L 148 14" stroke={`url(#${rayPinkId})`} strokeWidth="3" strokeLinecap="round" opacity="0.9" />
+      <path d="M 134 72 L 168 45" stroke={`url(#${rayBlueId})`} strokeWidth="2.5" strokeLinecap="round" opacity="0.9" />
+
+      {/* Celebratory Pastel Sparkles (4-pointed stars) */}
+      <path d="M 148 8 Q 148 14 154 14 Q 148 14 148 20 Q 148 14 142 14 Q 148 14 148 8 Z" fill="#f48fb1" />
+      <path d="M 168 39 Q 168 45 174 45 Q 168 45 168 51 Q 168 45 162 45 Q 168 45 168 39 Z" fill="#90caf9" />
+      <path d="M 46 26 Q 46 31 51 31 Q 46 31 46 36 Q 46 31 41 31 Q 46 31 46 26 Z" fill="#ffe082" />
+      <path d="M 27 28 Q 27 31 30 31 Q 27 31 27 34 Q 27 31 24 31 Q 27 31 27 28 Z" fill="#b3e5fc" />
+      <path d="M 46 64 Q 46 69 51 69 Q 46 69 46 74 Q 46 69 41 69 Q 46 69 46 64 Z" fill="#f48fb1" />
+      <path d="M 36 86 Q 36 90 40 90 Q 36 90 36 94 Q 36 90 32 90 Q 36 90 36 86 Z" fill="#c8e6c9" />
+      <path d="M 140 82 Q 140 85 143 85 Q 140 85 140 88 Q 140 85 137 85 Q 140 85 140 82 Z" fill="#c8e6c9" />
+      <path d="M 172 73 Q 172 76 175 76 Q 172 76 172 79 Q 172 76 169 76 Q 172 76 172 73 Z" fill="#f48fb1" />
+      <path d="M 87 96 Q 87 99 90 99 Q 87 99 87 102 Q 87 99 84 99 Q 87 99 87 96 Z" fill="#b3e5fc" />
+
+      {/* Trophy Left & Right Handles */}
+      <path d="M 68 32 C 42 32 42 62 70 62" stroke={`url(#${handleId})`} strokeWidth="6.5" strokeLinecap="round" fill="none" />
+      <path d="M 132 32 C 158 32 158 62 130 62" stroke={`url(#${handleId})`} strokeWidth="6.5" strokeLinecap="round" fill="none" />
+
+      {/* Trophy Base Tiers */}
+      <rect x="76" y="80" width="48" height="11" rx="2.5" fill={`url(#${baseBottomId})`} />
+      <rect x="83" y="71" width="34" height="10" rx="2" fill={`url(#${baseTopId})`} />
+      <rect x="88" y="74.5" width="24" height="3" rx="1.5" fill="#ba6f38" opacity="0.85" />
+
+      {/* Trophy Stem */}
+      <rect x="94" y="61" width="12" height="12" rx="2" fill="#e07d00" />
+      <rect x="92" y="68" width="16" height="4" rx="2" fill="#ffb41f" />
+
+      {/* Trophy Cup Body & Rim */}
+      <path d="M 64 22 C 64 22 64 61 100 61 C 136 61 136 22 136 22 Z" fill={`url(#${cupId})`} />
+      <ellipse cx="100" cy="22" rx="36" ry="6.5" fill={`url(#${rimId})`} />
+      <ellipse cx="100" cy="22" rx="32" ry="4.5" fill="#f58c00" opacity="0.3" />
+
+      {/* Cup Specular Highlight curve */}
+      <path d="M 70 26 C 70 26 70 50 92 56 C 78 50 75 34 75 26 Z" fill="#fff" opacity="0.35" />
+
+      {/* Embossed Center Star on the cup */}
+      <path
+        d="M 100 31 L 103.8 39 L 112 40 L 106 46 L 107.5 54.5 L 100 50.2 L 92.5 54.5 L 94 46 L 88 40 L 96.2 39 Z"
+        fill="#fff8cc"
+        stroke="#ffb41f"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 };
 
 export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = false }) => {
@@ -39,8 +179,16 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
   // Security & Copy Protection States
   const [securityAlertMsg, setSecurityAlertMsg] = useState<string | null>(null);
 
+  // Mechanics & Guidelines Pop-Up State (shown after opening the box)
+  const [showMechanicsModal, setShowMechanicsModal] = useState(false);
+
+  // Weekly Card Lock / Auto-Unlock Clock & Modal States
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [lockedCardModal, setLockedCardModal] = useState<CiaoCardData | null>(null);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const animTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const mechanicsTimerRef = useRef<NodeJS.Timeout | null>(null);
   const sequenceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const scatterTimerRef = useRef<NodeJS.Timeout | null>(null);
   const reminderTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -164,7 +312,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
     };
   }, [overlayStage]);
 
-  // Trigger page title sequence when user is on the whole page
+  // Trigger opening title sequence only when page enters full view
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -209,11 +357,27 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
   }, [sequencePhase]);
 
   const toggleOpen = () => {
-    setIsOpen((prev) => !prev);
+    const nextOpen = !isOpen;
+    setIsOpen(nextOpen);
     setIsAnimating(true);
+
     if (animTimerRef.current) {
       clearTimeout(animTimerRef.current);
     }
+    if (mechanicsTimerRef.current) {
+      clearTimeout(mechanicsTimerRef.current);
+      mechanicsTimerRef.current = null;
+    }
+
+    if (nextOpen) {
+      // Show the Mechanics & Guidelines card after the box lid and cards finish fanning out
+      mechanicsTimerRef.current = setTimeout(() => {
+        setShowMechanicsModal(true);
+      }, 1450);
+    } else {
+      setShowMechanicsModal(false);
+    }
+
     animTimerRef.current = setTimeout(() => {
       setIsAnimating(false);
     }, 2600);
@@ -222,6 +386,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
   useEffect(() => {
     return () => {
       if (animTimerRef.current) clearTimeout(animTimerRef.current);
+      if (mechanicsTimerRef.current) clearTimeout(mechanicsTimerRef.current);
       if (scatterTimerRef.current) clearTimeout(scatterTimerRef.current);
       if (reminderTimerRef.current) clearTimeout(reminderTimerRef.current);
       if (securityAlertTimerRef.current) clearTimeout(securityAlertTimerRef.current);
@@ -230,6 +395,46 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
       flipTimersRef.current.forEach(clearTimeout);
     };
   }, []);
+
+  // Automatically track current date/time so locked cards open the moment their scheduled date arrives
+  useEffect(() => {
+    const syncClock = () => setNowMs(Date.now());
+    syncClock();
+
+    const intervalMs = lockedCardModal ? 1000 : 15000;
+    const interval = setInterval(syncClock, intervalMs);
+
+    // Schedule exact wake-up timer if the next unlock timestamp is within 24 hours
+    const upcomingUnlocks = CIAO_CARDS.filter((c) => !c.forceUnlocked)
+      .map(getCardUnlockTimestamp)
+      .filter((ts) => ts > Date.now());
+    const nextUnlockTs = upcomingUnlocks.length > 0 ? Math.min(...upcomingUnlocks) : null;
+    const msUntilNext = nextUnlockTs !== null ? nextUnlockTs - Date.now() : null;
+    const exactTimeout =
+      msUntilNext !== null && msUntilNext > 0 && msUntilNext <= 86_400_000
+        ? setTimeout(syncClock, msUntilNext + 50)
+        : null;
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') syncClock();
+    };
+    window.addEventListener('focus', syncClock);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      if (exactTimeout) clearTimeout(exactTimeout);
+      window.removeEventListener('focus', syncClock);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [lockedCardModal, isActivePage]);
+
+  // If the currently inspected locked card becomes unlocked automatically, dismiss the lock notice
+  useEffect(() => {
+    if (lockedCardModal && isCardUnlocked(lockedCardModal, nowMs)) {
+      setLockedCardModal(null);
+    }
+  }, [lockedCardModal, nowMs]);
 
   const handleFlapClick = () => {
     if (!isOpen) {
@@ -275,6 +480,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
   const [userEmail, setUserEmail] = useState('');
   const [emailError, setEmailError] = useState('');
   const [isRewardClaimed, setIsRewardClaimed] = useState(false);
+  const [isSubmittingClaim, setIsSubmittingClaim] = useState(false);
 
   // Selected Quiz Category Data
   const quizCategoryData = selectedCategory ? OPM_QUIZ_DATA[selectedCategory] : null;
@@ -397,9 +603,22 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
     };
   }, [activeQuestionIndex, overlayStage]);
 
-  // Card click handler: zoom to center, then after 1 second scatter 5 cards in a straight line, flipping Card 1 first
-  const handleCardClick = (categoryKey: string) => {
-    const key = categoryKey.trim().toLowerCase();
+  // Card click handler: block locked cards until their scheduled date, otherwise launch quiz
+  const handleCardClick = (card: CiaoCardData) => {
+    if (mechanicsTimerRef.current) {
+      clearTimeout(mechanicsTimerRef.current);
+      mechanicsTimerRef.current = null;
+    }
+    setShowMechanicsModal(false);
+
+    const currentNow = Date.now();
+    setNowMs(currentNow);
+    if (!isCardUnlocked(card, currentNow)) {
+      setLockedCardModal(card);
+      return;
+    }
+
+    const key = card.className.trim().toLowerCase();
     setSelectedCategory(key);
     setOverlayStage('zoomed');
     setUserAnswers({});
@@ -410,6 +629,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
     setShowRewardModal(false);
     setShowTryAgainModal(false);
     setIsRewardClaimed(false);
+    setIsSubmittingClaim(false);
     setUserEmail('');
     setEmailError('');
 
@@ -453,6 +673,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
     setShowRewardModal(false);
     setShowTryAgainModal(false);
     setIsRewardClaimed(false);
+    setIsSubmittingClaim(false);
     setUserEmail('');
     setEmailError('');
   };
@@ -508,22 +729,58 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
     finalizeQuizResults(updatedAnswers);
   };
 
-  const handleClaimRewardSubmit = (e: React.FormEvent) => {
+  const handleClaimRewardSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userEmail.trim() || !userEmail.includes('@') || !userEmail.includes('.')) {
+    if (isSubmittingClaim) return;
+
+    const trimmedEmail = userEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setEmailError('Please enter a valid email address.');
       return;
     }
+
     setEmailError('');
-    setIsRewardClaimed(true);
-    // Celebratory burst on claim confirmation
-    confetti({
-      particleCount: 75,
-      spread: 70,
-      origin: { x: 0.5, y: 0.45 },
-      colors: ['#ffd700', '#ffb400', '#ff6b00', '#00e5ff', '#ff1744'],
-      zIndex: 150,
-    });
+    setIsSubmittingClaim(true);
+
+    try {
+      const response = await fetch('/api/claim-reward', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: trimmedEmail,
+          categoryKey: activeCardInfo?.className ?? selectedCategory ?? 'easy',
+          weekNumber: activeCardInfo?.weekNumber ?? 1,
+          weekLabel: activeCardInfo?.weekLabel ?? 'Week 1',
+          score: totalCorrect,
+          totalQuestions: quizCategoryData?.questions.length ?? 5,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setEmailError(
+          typeof data?.error === 'string' && data.error
+            ? data.error
+            : 'Unable to submit your claim right now. Please try again.'
+        );
+        return;
+      }
+
+      setUserEmail(trimmedEmail);
+      setIsRewardClaimed(true);
+      // Celebratory burst on claim confirmation
+      confetti({
+        particleCount: 75,
+        spread: 70,
+        origin: { x: 0.5, y: 0.45 },
+        colors: ['#ffd700', '#ffb400', '#ff6b00', '#00e5ff', '#ff1744'],
+        zIndex: 150,
+      });
+    } catch {
+      setEmailError('Network error while submitting your claim. Please try again.');
+    } finally {
+      setIsSubmittingClaim(false);
+    }
   };
 
   const isCentered = sequencePhase === 'centered';
@@ -540,7 +797,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
   return (
     <div
       ref={containerRef}
-      className="relative w-full max-w-full h-full min-h-screen overflow-hidden select-none bg-slate-950 font-sans flex flex-col items-center justify-center"
+      className="relative w-full max-w-full h-full min-h-[100dvh] overflow-hidden select-none bg-slate-950 font-sans flex flex-col items-center justify-center"
     >
       {/* Background Video Player */}
       <video
@@ -548,7 +805,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
         loop
         muted
         playsInline
-        className="absolute inset-0 w-full h-full object-cover z-0 filter brightness-[0.7] contrast-[1.1]"
+        className="absolute inset-0 w-full h-full object-cover z-0 filter brightness-[0.85] contrast-110 pointer-events-none"
       >
         <source src={bgVideo} type="video/mp4" />
       </video>
@@ -574,23 +831,24 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
       </svg>
 
       {/* Interactive Container */}
-      <div className="relative z-10 w-full min-h-screen flex flex-col items-center justify-center p-4 md:p-6 space-y-1">
+      <div className="relative z-10 w-full min-h-[100dvh] flex flex-col items-center justify-center px-3 pt-20 pb-8 sm:p-6 sm:pt-22 space-y-2 sm:space-y-1">
         
         {/* Title Container: moves smoothly from centered position up to top */}
         <div
-          className={`w-full max-w-4xl text-center px-4 transition-all duration-1200 ease-[cubic-bezier(0.16,1,0.3,1)] transform ${
+          className={`w-full max-w-4xl text-center px-2 sm:px-4 transition-all duration-1200 ease-[cubic-bezier(0.16,1,0.3,1)] transform ${
             isCentered
-              ? 'translate-y-[12vh] scale-105 my-auto'
+              ? 'translate-y-[8vh] sm:translate-y-[12vh] scale-100 sm:scale-105 my-auto'
               : isTop
-              ? 'translate-y-0 scale-100 mt-2'
+              ? 'translate-y-0 scale-100 mt-1 sm:mt-2'
               : 'opacity-0 translate-y-[18vh]'
           }`}
         >
           {/* FoldText Title with Glitch Effect during centered phase */}
-          <div className={`transition-all duration-700 ${isCentered ? 'glitch-text' : ''}`}>
+          <div className={`transition-opacity duration-700 ${isCentered ? 'glitch-text' : ''}`}>
             {isVisible && (
               <FoldText
                 text="Are You Ready To Take Our OPM Quiz?"
+                fontSize="clamp(1.65rem, 6.2vw, 3.75rem)"
                 splitBy="char"
                 foldStyle="paper"
                 hinge="top"
@@ -598,13 +856,13 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
                 stagger={0.025}
                 trigger="mount"
                 enabled={isVisible}
-                className="font-black text-3xl sm:text-5xl md:text-6xl text-white uppercase tracking-tight text-center leading-tight drop-shadow-[0_10px_35px_rgba(0,0,0,0.9)]"
+                className="font-black text-white uppercase tracking-tight text-center leading-tight drop-shadow-[0_10px_35px_rgba(0,0,0,0.9)] max-w-full"
               />
             )}
           </div>
 
           <p
-            className={`mt-2 text-base sm:text-lg md:text-xl text-amber-100/90 font-medium drop-shadow-md transition-all duration-1000 ease-out ${
+            className={`mt-2 text-xs sm:text-lg md:text-xl px-2 text-amber-100/90 font-medium drop-shadow-md transition-all duration-1000 ease-out ${
               isTop ? 'opacity-100 translate-y-0 delay-300' : 'opacity-0 -translate-y-2 pointer-events-none'
             }`}
           >
@@ -631,23 +889,42 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
             </div>
 
             <div className="cards">
-              {CIAO_CARDS.map((card, idx) => (
-                <div
-                  key={idx}
-                  className={`card ${card.className}`}
-                  style={{ '--ar': card.aspectRatio } as React.CSSProperties}
-                  onPointerMove={handleCardPointerMove}
-                  onPointerLeave={handleCardPointerLeave}
-                  onClick={() => handleCardClick(card.className)}
-                >
-                  <img src={card.src} alt={card.alt} draggable={false} />
-                </div>
-              ))}
+              {CIAO_CARDS.map((card, idx) => {
+                const unlocked = isCardUnlocked(card, nowMs);
+                return (
+                  <div
+                    key={idx}
+                    className={`card ${card.className} ${unlocked ? '' : 'locked'}`}
+                    style={{ '--ar': card.aspectRatio } as React.CSSProperties}
+                    onPointerMove={handleCardPointerMove}
+                    onPointerLeave={handleCardPointerLeave}
+                    onClick={() => handleCardClick(card)}
+                    aria-label={
+                      unlocked
+                        ? `${card.alt} (${card.weekLabel}) - Unlocked`
+                        : `${card.alt} (${card.weekLabel}) - Locked until ${card.fullDateLabel}`
+                    }
+                  >
+                    <img src={card.src} alt={card.alt} draggable={false} />
+                    {!unlocked && (
+                      <div className="card-lock-overlay" aria-hidden="true">
+                        <div className="card-lock-badge">
+                          <Lock strokeWidth={2.4} />
+                        </div>
+                        <div className="card-lock-date">
+                          <small>Opens</small>
+                          <strong>{card.shortDateLabel}</strong>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             <div className="front">
               <div className="tape"></div>
-              <div className="ciao">Ciao</div>
+              <div className="ciao">OPM CARDS</div>
               <div className="up">
                 <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M9 28V6M3 12l6-7 6 7M23 28V6M17 12l6-7 6 7" />
@@ -677,12 +954,32 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
             </div>
           </div>
         </div>
+
+        {/* Mechanics & Guidelines Trigger (available once the box is open) */}
+        <div
+          className={`mt-2 sm:mt-3 transition-all duration-500 ${
+            isTop && isOpen
+              ? 'opacity-100 translate-y-0 pointer-events-auto'
+              : 'opacity-0 translate-y-2 pointer-events-none'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setShowMechanicsModal(true)}
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/50 hover:bg-black/70 text-amber-200 hover:text-white border border-amber-400/40 backdrop-blur-md text-xs font-bold tracking-wide shadow-lg transition-all hover:scale-105 active:scale-95 cursor-pointer"
+          >
+            <svg className="w-3.5 h-3.5 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>Mechanics &amp; Guidelines</span>
+          </button>
+        </div>
       </div>
 
       {/* QUIZ OVERLAY MODAL */}
       {overlayStage !== 'closed' && quizCategoryData && activeCardInfo && (
         <div
-          className="fixed inset-0 z-50 flex flex-col justify-between p-3 sm:p-6 bg-black/92 backdrop-blur-2xl transition-all duration-700 animate-fade-in overflow-y-auto protected-content select-none"
+          className="fixed inset-0 z-50 flex flex-col justify-between p-3 sm:p-6 bg-black/92 backdrop-blur-2xl transition-all duration-500 animate-fade-in overflow-y-auto protected-content select-none"
           onContextMenu={(e) => e.preventDefault()}
           onCopy={(e) => e.preventDefault()}
           onCut={(e) => e.preventDefault()}
@@ -699,20 +996,20 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
           )}
 
           {/* Header Bar */}
-          <div className="w-full max-w-7xl mx-auto flex items-center justify-between z-20 pt-2 pb-2 border-b border-white/10">
-            <div className="flex items-center space-x-3">
-              <span className="px-3.5 py-1 rounded-full text-xs font-black tracking-widest text-amber-300 bg-amber-500/20 border border-amber-500/40 uppercase">
+          <div className="w-full max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 z-20 pt-1 sm:pt-2 pb-2 border-b border-white/10">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <span className="px-2.5 sm:px-3.5 py-1 rounded-full text-[10px] sm:text-xs font-black tracking-widest text-amber-300 bg-amber-500/20 border border-amber-500/40 uppercase shrink-0">
                 {quizCategoryData.badge}
               </span>
-              <h2 className="text-base sm:text-xl font-black text-white uppercase tracking-tight">
+              <h2 className="text-sm sm:text-xl font-black text-white uppercase tracking-tight truncate">
                 {quizCategoryData.title}
               </h2>
             </div>
 
-            <div className="flex items-center space-x-3 sm:space-x-4">
+            <div className="flex items-center gap-2 sm:gap-4 ml-auto">
               {overlayStage === 'scattered' && (
-                <div className="flex items-center space-x-2">
-                  <span className="text-xs sm:text-sm font-extrabold text-amber-300 bg-black/60 px-3 py-1 rounded-full border border-amber-500/30">
+                <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
+                  <span className="text-[11px] sm:text-sm font-extrabold text-amber-300 bg-black/60 px-2.5 sm:px-3 py-1 rounded-full border border-amber-500/30 whitespace-nowrap">
                     SCORE: {totalCorrect} / {quizCategoryData.questions.length}
                   </span>
                   {totalCorrect === quizCategoryData.questions.length && (
@@ -721,7 +1018,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
                         setShowRewardModal(true);
                         triggerFireworksCelebration();
                       }}
-                      className="text-xs font-black text-slate-950 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 px-3 py-1 rounded-full shadow-md animate-pulse uppercase tracking-wider cursor-pointer"
+                      className="text-[11px] sm:text-xs font-black text-slate-950 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 px-2.5 sm:px-3 py-1 rounded-full shadow-md animate-pulse uppercase tracking-wider cursor-pointer whitespace-nowrap"
                     >
                       CLAIM REWARD 🎁
                     </button>
@@ -729,7 +1026,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
                   {totalCorrect < quizCategoryData.questions.length && Object.keys(userAnswers).length === quizCategoryData.questions.length && (
                     <button
                       onClick={() => setShowTryAgainModal(true)}
-                      className="text-xs font-black text-slate-950 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 px-3 py-1 rounded-full shadow-md uppercase tracking-wider cursor-pointer"
+                      className="text-[11px] sm:text-xs font-black text-slate-950 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 px-2.5 sm:px-3 py-1 rounded-full shadow-md uppercase tracking-wider cursor-pointer whitespace-nowrap"
                     >
                       TRY AGAIN 💛
                     </button>
@@ -738,7 +1035,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
               )}
               <button
                 onClick={closeQuizOverlay}
-                className="p-2 sm:p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-all transform hover:scale-110 active:scale-95 border border-white/20 shadow-lg"
+                className="p-1.5 sm:p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-all transform hover:scale-110 active:scale-95 border border-white/20 shadow-lg shrink-0"
                 aria-label="Close Quiz Overlay"
               >
                 <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -751,7 +1048,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
           {/* PHASE 1: ZOOMED TO CENTER (First 1.0 Second) */}
           {overlayStage === 'zoomed' && (
             <div className="my-auto flex flex-col items-center justify-center text-center p-4">
-              <div className="relative w-64 sm:w-80 aspect-[640/800] rounded-2xl overflow-hidden shadow-[0_25px_70px_rgba(245,158,11,0.45)] border-2 border-amber-400/80 transform scale-110 transition-transform duration-700 animate-pulse">
+              <div className="relative w-52 sm:w-80 aspect-[640/800] rounded-2xl overflow-hidden shadow-[0_25px_70px_rgba(245,158,11,0.45)] border-2 border-amber-400/80 transform scale-105 sm:scale-110 transition-transform duration-700 animate-pulse">
                 <img
                   src={activeCardInfo.src}
                   alt={activeCardInfo.alt}
@@ -777,17 +1074,17 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
 
           {/* PHASE 2: SCATTERED IN A STRAIGHT LINE WITH HORIZONTAL FLIP */}
           {overlayStage === 'scattered' && (
-            <div className="my-auto w-full max-w-full flex flex-col items-center justify-center py-4">
+            <div className="my-auto w-full max-w-full flex flex-col items-center justify-center py-2 sm:py-4">
               
-              <div className="text-center mb-3">
-                <p className="text-xs sm:text-sm font-semibold text-amber-200/90 tracking-wider uppercase">
+              <div className="text-center mb-2 sm:mb-3 px-2">
+                <p className="text-[11px] sm:text-sm font-semibold text-amber-200/90 tracking-wider uppercase">
                   HERE IS YOUR 5 OPM QUESTIONS
                 </p>
               </div>
 
               {/* Horizontal Straight Line of 5 Cards */}
-              <div className="w-full overflow-x-auto py-4 px-2 sm:px-6 no-scrollbar scroll-smooth">
-                <div className="flex flex-row items-center justify-start xl:justify-center gap-4 sm:gap-6 min-w-max mx-auto px-4">
+              <div className="w-full overflow-x-auto snap-x snap-mandatory py-3 sm:py-4 px-3 sm:px-6 no-scrollbar scroll-smooth">
+                <div className="flex flex-row items-center justify-start xl:justify-center gap-4 sm:gap-6 min-w-max mx-auto px-2 sm:px-4">
                   {quizCategoryData.questions.map((q, idx) => {
                     const isFlipped = !!flippedCards[idx];
                     const selectedAnswer = userAnswers[idx];
@@ -797,7 +1094,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
                     return (
                       <div
                         key={q.id}
-                        className="card-flip-container w-[275px] sm:w-[295px] md:w-[310px] h-[450px] sm:h-[480px] md:h-[500px] flex-none transition-all duration-700 transform hover:-translate-y-1"
+                        className="card-flip-container snap-center w-[calc(100vw-3rem)] max-w-[290px] sm:w-[295px] md:w-[310px] h-[420px] sm:h-[480px] md:h-[500px] flex-none transition-all duration-700 transform hover:-translate-y-1"
                         style={{
                           animation: `rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both`,
                           animationDelay: `${idx * 0.08}s`,
@@ -1047,8 +1344,8 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
 
       {/* CONGRATULATORY REWARDS MODAL (When user gets 5/5 correct answers) */}
       {showRewardModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="relative w-full max-w-[320px] sm:max-w-[340px] bg-white rounded-[32px] sm:rounded-[36px] shadow-[0_20px_60px_-10px_rgba(0,0,0,0.4)] p-6 sm:p-7 pt-5 pb-7 text-center overflow-hidden border border-white/80 animate-in zoom-in-95 duration-250">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
+          <div className="relative w-full max-w-[320px] sm:max-w-[340px] max-h-[92dvh] overflow-y-auto bg-white rounded-[28px] sm:rounded-[36px] shadow-[0_20px_60px_-10px_rgba(0,0,0,0.4)] p-5 sm:p-7 pt-5 pb-6 text-center border border-white/80 animate-in zoom-in-95 duration-250 my-auto">
             
             {/* Close button */}
             <button
@@ -1064,102 +1361,8 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
             {!isRewardClaimed ? (
               <div className="flex flex-col items-center">
                 {/* Golden Trophy & Sparkles Illustration matching reference image */}
-                <div className="w-full flex justify-center pt-1 pb-1">
-                  <svg
-                    viewBox="0 0 200 160"
-                    className="w-40 sm:w-44 h-auto overflow-visible select-none pointer-events-none drop-shadow-sm"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <defs>
-                      <linearGradient id="trophyCupGold" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#ffd84d" />
-                        <stop offset="45%" stopColor="#ffb326" />
-                        <stop offset="100%" stopColor="#f58e07" />
-                      </linearGradient>
-                      <linearGradient id="trophyRimHighlight" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#fff8cf" />
-                        <stop offset="100%" stopColor="#ffd242" />
-                      </linearGradient>
-                      <linearGradient id="trophyHandleGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#ffa71a" />
-                        <stop offset="100%" stopColor="#e07500" />
-                      </linearGradient>
-                      <linearGradient id="trophyPedestalTop" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#aa5a24" />
-                        <stop offset="100%" stopColor="#874114" />
-                      </linearGradient>
-                      <linearGradient id="trophyPedestalBottom" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#914717" />
-                        <stop offset="100%" stopColor="#6e330d" />
-                      </linearGradient>
-                      <linearGradient id="shootingRayPink" x1="0" y1="1" x2="1" y2="0">
-                        <stop offset="0%" stopColor="#f48fb1" stopOpacity="0" />
-                        <stop offset="100%" stopColor="#f48fb1" />
-                      </linearGradient>
-                      <linearGradient id="shootingRayBlue" x1="0" y1="1" x2="1" y2="0">
-                        <stop offset="0%" stopColor="#90caf9" stopOpacity="0" />
-                        <stop offset="100%" stopColor="#90caf9" />
-                      </linearGradient>
-                    </defs>
-
-                    {/* Shooting Star Rays to top right */}
-                    <path d="M 125 44 L 148 14" stroke="url(#shootingRayPink)" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
-                    <path d="M 134 72 L 168 45" stroke="url(#shootingRayBlue)" strokeWidth="2.5" strokeLinecap="round" opacity="0.9" />
-
-                    {/* Celebratory Pastel Sparkles (4-pointed stars) */}
-                    {/* Pink sparkle on top ray */}
-                    <path d="M 148 8 Q 148 14 154 14 Q 148 14 148 20 Q 148 14 142 14 Q 148 14 148 8 Z" fill="#f48fb1" />
-                    {/* Blue sparkle on lower ray */}
-                    <path d="M 168 39 Q 168 45 174 45 Q 168 45 168 51 Q 168 45 162 45 Q 168 45 168 39 Z" fill="#90caf9" />
-                    {/* Pale Yellow Sparkle top left */}
-                    <path d="M 46 26 Q 46 31 51 31 Q 46 31 46 36 Q 46 31 41 31 Q 46 31 46 26 Z" fill="#ffe082" />
-                    {/* Cyan Sparkle top left */}
-                    <path d="M 27 28 Q 27 31 30 31 Q 27 31 27 34 Q 27 31 24 31 Q 27 31 27 28 Z" fill="#b3e5fc" />
-                    {/* Pink Sparkle mid left */}
-                    <path d="M 46 64 Q 46 69 51 69 Q 46 69 46 74 Q 46 69 41 69 Q 46 69 46 64 Z" fill="#f48fb1" />
-                    {/* Mint Green Sparkle lower left */}
-                    <path d="M 36 86 Q 36 90 40 90 Q 36 90 36 94 Q 36 90 32 90 Q 36 90 36 86 Z" fill="#c8e6c9" />
-                    {/* Mint Green Sparkle mid right */}
-                    <path d="M 140 82 Q 140 85 143 85 Q 140 85 140 88 Q 140 85 137 85 Q 140 85 140 82 Z" fill="#c8e6c9" />
-                    {/* Pink Sparkle mid right */}
-                    <path d="M 172 73 Q 172 76 175 76 Q 172 76 172 79 Q 172 76 169 76 Q 172 76 172 73 Z" fill="#f48fb1" />
-                    {/* Light Blue Sparkle bottom center */}
-                    <path d="M 87 96 Q 87 99 90 99 Q 87 99 87 102 Q 87 99 84 99 Q 87 99 87 96 Z" fill="#b3e5fc" />
-
-                    {/* Trophy Left Handle */}
-                    <path d="M 68 32 C 42 32 42 62 70 62" stroke="url(#trophyHandleGradient)" strokeWidth="6.5" strokeLinecap="round" fill="none" />
-                    {/* Trophy Right Handle */}
-                    <path d="M 132 32 C 158 32 158 62 130 62" stroke="url(#trophyHandleGradient)" strokeWidth="6.5" strokeLinecap="round" fill="none" />
-
-                    {/* Trophy Base - Bottom Tier */}
-                    <rect x="76" y="80" width="48" height="11" rx="2.5" fill="url(#trophyPedestalBottom)" />
-                    {/* Trophy Base - Top Tier */}
-                    <rect x="83" y="71" width="34" height="10" rx="2" fill="url(#trophyPedestalTop)" />
-                    <rect x="88" y="74.5" width="24" height="3" rx="1.5" fill="#ba6f38" opacity="0.85" />
-
-                    {/* Trophy Stem */}
-                    <rect x="94" y="61" width="12" height="12" rx="2" fill="#e07d00" />
-                    <rect x="92" y="68" width="16" height="4" rx="2" fill="#ffb41f" />
-
-                    {/* Trophy Cup Body */}
-                    <path d="M 64 22 C 64 22 64 61 100 61 C 136 61 136 22 136 22 Z" fill="url(#trophyCupGold)" />
-                    {/* Cup Top Rim */}
-                    <ellipse cx="100" cy="22" rx="36" ry="6.5" fill="url(#trophyRimHighlight)" />
-                    <ellipse cx="100" cy="22" rx="32" ry="4.5" fill="#f58c00" opacity="0.3" />
-
-                    {/* Cup Specular Highlight curve */}
-                    <path d="M 70 26 C 70 26 70 50 92 56 C 78 50 75 34 75 26 Z" fill="#fff" opacity="0.35" />
-
-                    {/* Embossed Center Star on the cup */}
-                    <path
-                      d="M 100 31 L 103.8 39 L 112 40 L 106 46 L 107.5 54.5 L 100 50.2 L 92.5 54.5 L 94 46 L 88 40 L 96.2 39 Z"
-                      fill="#fff8cc"
-                      stroke="#ffb41f"
-                      strokeWidth="1.2"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                <div className="w-full flex justify-center pt-1 pb-2">
+                  <TrophySparkleIcon />
                 </div>
 
                 {/* Celebration Heading (custom text, not copied from image) */}
@@ -1184,7 +1387,8 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
                       }}
                       placeholder="Enter your email address..."
                       required
-                      className="w-full px-4 py-2.5 rounded-full bg-slate-50 border border-slate-200 focus:border-amber-400 focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/30 transition-all text-center font-medium shadow-inner"
+                      disabled={isSubmittingClaim}
+                      className="w-full px-4 py-2.5 rounded-full bg-slate-50 border border-slate-200 focus:border-amber-400 focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/30 transition-all text-center font-medium shadow-inner disabled:opacity-60"
                     />
                     {emailError && (
                       <p className="text-[11px] text-rose-500 font-bold mt-1 text-center">{emailError}</p>
@@ -1194,17 +1398,18 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
                   {/* Vibrant Orange Gradient Pill Button matching image */}
                   <button
                     type="submit"
-                    className="w-full py-3 sm:py-3.5 px-6 rounded-full font-extrabold text-xs sm:text-sm tracking-wider text-white bg-gradient-to-b from-[#ffb400] to-[#ff6b00] hover:from-[#ffbe1a] hover:to-[#ff7711] shadow-[0_8px_20px_rgba(255,120,0,0.38)] transition-all transform active:scale-95 cursor-pointer uppercase"
+                    disabled={isSubmittingClaim}
+                    className="w-full py-3 sm:py-3.5 px-6 rounded-full font-extrabold text-xs sm:text-sm tracking-wider text-white bg-gradient-to-b from-[#ffb400] to-[#ff6b00] hover:from-[#ffbe1a] hover:to-[#ff7711] shadow-[0_8px_20px_rgba(255,120,0,0.38)] transition-all transform active:scale-95 cursor-pointer uppercase disabled:opacity-70 disabled:cursor-not-allowed"
                   >
-                    CLAIM REWARD
+                    {isSubmittingClaim ? 'SUBMITTING...' : 'CLAIM REWARD'}
                   </button>
                 </form>
               </div>
             ) : (
               /* Success State matching clean card design */
               <div className="flex flex-col items-center py-2">
-                <div className="w-16 h-16 rounded-full bg-amber-50 border-2 border-amber-300 flex items-center justify-center text-3xl shadow-sm my-2">
-                  🏆
+                <div className="w-full flex justify-center pt-1 pb-2">
+                  <TrophySparkleIcon className="w-36 sm:w-40 h-auto overflow-visible select-none pointer-events-none drop-shadow-sm" />
                 </div>
 
                 <h3 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight mt-1 mb-1">
@@ -1231,8 +1436,8 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
 
       {/* TRY AGAIN NEXT WEEK APPRECIATION MODAL (When user has at least 1 wrong answer) */}
       {showTryAgainModal && quizCategoryData && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="relative w-full max-w-[320px] sm:max-w-[340px] bg-white rounded-[32px] sm:rounded-[36px] shadow-[0_20px_60px_-10px_rgba(0,0,0,0.4)] p-6 sm:p-7 pt-5 pb-7 text-center overflow-hidden border border-white/80 animate-in zoom-in-95 duration-250">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
+          <div className="relative w-full max-w-[320px] sm:max-w-[340px] max-h-[92dvh] overflow-y-auto bg-white rounded-[28px] sm:rounded-[36px] shadow-[0_20px_60px_-10px_rgba(0,0,0,0.4)] p-5 sm:p-7 pt-5 pb-6 text-center border border-white/80 animate-in zoom-in-95 duration-250 my-auto">
             
             {/* Close button */}
             <button
@@ -1337,6 +1542,290 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
           </div>
         </div>
       )}
+      {/* MECHANICS & GUIDELINES POP-UP CARD (One-page modal matching Page 2 die-cut layout) */}
+      <AnimatePresence>
+        {showMechanicsModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowMechanicsModal(false);
+            }}
+            className="fixed inset-0 z-[1001] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 overflow-y-auto"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20, rotate: -3 }}
+              animate={{ opacity: 1, scale: 1, y: 0, rotate: -1.2 }}
+              exit={{ opacity: 0, scale: 0.92, y: 16, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="mechanics-modal-title"
+              className="relative w-full max-w-[calc(100vw-1.75rem)] sm:max-w-[540px] my-auto [filter:drop-shadow(0_28px_55px_rgba(0,0,0,0.85))]"
+            >
+              {/* Protruding Top-Left White-Bordered Icon Circle */}
+              <div className="absolute -top-4 -left-2 sm:-top-6 sm:-left-5 z-30 w-[62px] h-[62px] sm:w-[80px] sm:h-[80px] rounded-full bg-white p-[6px] sm:p-[8px] flex items-center justify-center">
+                <div className="w-full h-full rounded-full bg-[#f47c4b] flex items-center justify-center">
+                  <ScrollText className="w-6 h-6 sm:w-8 sm:h-8 text-[#2d0c04] stroke-[2.3]" aria-hidden="true" />
+                </div>
+              </div>
+
+              {/* Outer Crisp White Die-Cut Frame */}
+              <div className="relative bg-white rounded-[28px] sm:rounded-[32px] p-3 sm:p-4">
+                <div className="relative">
+                  {/* Inner Coral-Orange Card Surface */}
+                  <div className="relative bg-[#f47c4b] rounded-[20px] sm:rounded-[22px] pt-5 sm:pt-6 pb-[74px] px-4 sm:px-6 text-[#2d0c04] overflow-hidden flex flex-col justify-between">
+                    {/* Top Bar: Modal Eyebrow & Close Button */}
+                    <div className="flex items-center justify-between gap-2 pl-12 sm:pl-14">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#2d0c04]/10 text-[#2d0c04] text-[10px] font-black uppercase tracking-wider">
+                        <span>OPM Quiz Challenge</span>
+                        <span>·</span>
+                        <span>Official Rules</span>
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowMechanicsModal(false)}
+                        className="w-7 h-7 rounded-full bg-[#2d0c04]/12 hover:bg-[#2d0c04]/22 text-[#2d0c04] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                        aria-label="Close mechanics and guidelines modal"
+                      >
+                        <X className="w-4 h-4 stroke-[2.5]" />
+                      </button>
+                    </div>
+
+                    {/* Title & All 7 Guidelines on One Page */}
+                    <div className="pt-2.5 pb-1 text-left">
+                      <h3
+                        id="mechanics-modal-title"
+                        className="text-xl sm:text-[25px] font-black font-display tracking-tight text-[#2d0c04] leading-[1.12] mb-2.5"
+                      >
+                        Mechanics &amp; Guidelines
+                      </h3>
+
+                      <div className="rounded-2xl bg-[#2d0c04]/8 border border-[#2d0c04]/15 divide-y divide-[#2d0c04]/10 max-h-[55dvh] sm:max-h-none overflow-y-auto">
+                        {GAME_MECHANICS_GUIDELINES.map((item) => (
+                          <div
+                            key={item.number}
+                            className="flex items-start gap-2.5 px-3 py-2 text-[11.5px] sm:text-[12.5px] leading-snug"
+                          >
+                            <span className="w-5 h-5 rounded-full bg-[#2d0c04] text-[#f47c4b] font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                              {item.number}
+                            </span>
+                            <p className="text-[#2d0c04]/95">
+                              <span className="font-black text-[#2d0c04]">{item.title}:</span>{' '}
+                              <span className="font-semibold">{item.description}</span>
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Bottom-Left Dark CTA Pill */}
+                    <button
+                      type="button"
+                      onClick={() => setShowMechanicsModal(false)}
+                      className="absolute bottom-3.5 left-4 sm:left-6 z-20 inline-flex items-center gap-2 bg-[#18171c] hover:bg-[#25232b] text-white px-4 py-2 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider shadow-md transition-all active:scale-95 cursor-pointer"
+                    >
+                      <span>Got It, Let&apos;s Play!</span>
+                    </button>
+                  </div>
+
+                  {/* Bottom-Right White Cutout Notch with Outlined Checkmark */}
+                  <div className="absolute -bottom-[2px] -right-[2px] z-20 w-[88px] h-[74px] pointer-events-none">
+                    <svg
+                      viewBox="0 0 88 74"
+                      className="w-full h-full block"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M 88 0 L 86 0 A 18 18 0 0 1 68 18 L 40 18 A 22 22 0 0 0 18 40 L 18 54 A 18 18 0 0 1 0 72 L 0 74 L 88 74 Z"
+                        fill="#ffffff"
+                      />
+                    </svg>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowMechanicsModal(false)}
+                      title="Acknowledge mechanics and guidelines"
+                      aria-label="Acknowledge mechanics and guidelines"
+                      className="pointer-events-auto absolute bottom-[6px] right-[6px] w-[58px] h-[44px] rounded-xl flex items-center justify-center hover:bg-orange-50 active:scale-95 transition-all cursor-pointer"
+                    >
+                      <svg
+                        viewBox="0 0 28 22"
+                        className="w-7 h-5.5"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M3 11.5L10 18.5L25 3.5"
+                          stroke="#5c5350"
+                          strokeWidth="4.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <path
+                          d="M3 11.5L10 18.5L25 3.5"
+                          stroke="#ffffff"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* LOCKED CARD NOTICE POP-UP (Shown when clicking a card before its scheduled release date) */}
+      <AnimatePresence>
+        {lockedCardModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setLockedCardModal(null);
+            }}
+            className="fixed inset-0 z-[1001] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 overflow-y-auto"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20, rotate: -3 }}
+              animate={{ opacity: 1, scale: 1, y: 0, rotate: -1.2 }}
+              exit={{ opacity: 0, scale: 0.92, y: 16, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="locked-card-modal-title"
+              className="relative w-full max-w-[calc(100vw-2rem)] sm:max-w-[440px] my-auto [filter:drop-shadow(0_28px_55px_rgba(0,0,0,0.85))]"
+            >
+              {/* Protruding Top-Left White-Bordered Lock Circle */}
+              <div className="absolute -top-4 -left-2 sm:-top-6 sm:-left-5 z-30 w-[62px] h-[62px] sm:w-[80px] sm:h-[80px] rounded-full bg-white p-[6px] sm:p-[8px] flex items-center justify-center">
+                <div className="w-full h-full rounded-full bg-[#f47c4b] flex items-center justify-center">
+                  <Lock className="w-6 h-6 sm:w-8 sm:h-8 text-[#2d0c04] stroke-[2.4]" aria-hidden="true" />
+                </div>
+              </div>
+
+              {/* Outer Crisp White Die-Cut Frame */}
+              <div className="relative bg-white rounded-[28px] sm:rounded-[32px] p-3 sm:p-4">
+                <div className="relative">
+                  {/* Inner Coral-Orange Card Surface */}
+                  <div className="relative bg-[#f47c4b] rounded-[20px] sm:rounded-[22px] pt-5 sm:pt-6 pb-[74px] px-5 sm:px-6 text-[#2d0c04] overflow-hidden flex flex-col justify-between">
+                    {/* Top Bar */}
+                    <div className="flex items-center justify-between gap-2 pl-12 sm:pl-14">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#2d0c04]/10 text-[#2d0c04] text-[10px] font-black uppercase tracking-wider">
+                        <span>{lockedCardModal.weekLabel}</span>
+                        <span>·</span>
+                        <span>Locked</span>
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => setLockedCardModal(null)}
+                        className="w-7 h-7 rounded-full bg-[#2d0c04]/12 hover:bg-[#2d0c04]/22 text-[#2d0c04] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                        aria-label="Close locked card notice"
+                      >
+                        <X className="w-4 h-4 stroke-[2.5]" />
+                      </button>
+                    </div>
+
+                    {/* Locked Card Schedule Details */}
+                    <div className="py-5 text-left flex flex-col gap-3">
+                      <h3
+                        id="locked-card-modal-title"
+                        className="text-xl sm:text-[26px] font-black font-display tracking-tight text-[#2d0c04] leading-[1.12]"
+                      >
+                        {lockedCardModal.weekLabel} Locked
+                      </h3>
+
+                      <p className="text-[13px] sm:text-sm font-semibold text-[#2d0c04]/90 leading-relaxed">
+                        This weekly OPM quiz challenge is currently locked and will automatically open on its scheduled release date.
+                      </p>
+
+                      <div className="rounded-xl bg-[#2d0c04]/8 border border-[#2d0c04]/15 overflow-hidden divide-y divide-[#2d0c04]/10">
+                        <div className="flex items-center justify-between gap-2 px-3.5 py-2 text-xs">
+                          <span className="font-semibold text-[#2d0c04]/80">Release Date</span>
+                          <span className="font-black text-[#2d0c04] px-2 py-0.5 rounded bg-white/45">
+                            {lockedCardModal.fullDateLabel}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 px-3.5 py-2 text-xs">
+                          <span className="font-semibold text-[#2d0c04]/80">Opens Automatically In</span>
+                          <span className="font-black text-[#2d0c04] tabular-nums">
+                            {formatTimeUntilUnlock(
+                              getCardUnlockTimestamp(lockedCardModal),
+                              nowMs
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Bottom-Left Dark CTA Pill */}
+                    <button
+                      type="button"
+                      onClick={() => setLockedCardModal(null)}
+                      className="absolute bottom-3.5 left-5 sm:left-6 z-20 inline-flex items-center gap-2 bg-[#18171c] hover:bg-[#25232b] text-white px-4 py-2 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider shadow-md transition-all active:scale-95 cursor-pointer"
+                    >
+                      <span>Back to Box</span>
+                    </button>
+                  </div>
+
+                  {/* Bottom-Right White Cutout Notch with Outlined Checkmark */}
+                  <div className="absolute -bottom-[2px] -right-[2px] z-20 w-[88px] h-[74px] pointer-events-none">
+                    <svg
+                      viewBox="0 0 88 74"
+                      className="w-full h-full block"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M 88 0 L 86 0 A 18 18 0 0 1 68 18 L 40 18 A 22 22 0 0 0 18 40 L 18 54 A 18 18 0 0 1 0 72 L 0 74 L 88 74 Z"
+                        fill="#ffffff"
+                      />
+                    </svg>
+
+                    <button
+                      type="button"
+                      onClick={() => setLockedCardModal(null)}
+                      title="Back to box"
+                      aria-label="Back to box"
+                      className="pointer-events-auto absolute bottom-[6px] right-[6px] w-[58px] h-[44px] rounded-xl flex items-center justify-center hover:bg-orange-50 active:scale-95 transition-all cursor-pointer"
+                    >
+                      <svg
+                        viewBox="0 0 28 22"
+                        className="w-7 h-5.5"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M3 11.5L10 18.5L25 3.5"
+                          stroke="#5c5350"
+                          strokeWidth="4.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <path
+                          d="M3 11.5L10 18.5L25 3.5"
+                          stroke="#ffffff"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

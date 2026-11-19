@@ -17,7 +17,7 @@ export interface CategoryQuestions {
 
 export const OPM_QUIZ_DATA: Record<string, CategoryQuestions> = {
   easy: {
-    title: 'Easy OPM Tier',
+    title: 'Week 1 OPM Quiz',
     badge: 'Popular Hits',
     color: 'from-amber-500 to-orange-500',
     borderColor: 'border-amber-400',
@@ -85,7 +85,7 @@ export const OPM_QUIZ_DATA: Record<string, CategoryQuestions> = {
     ],
   },
   normal: {
-    title: 'Normal OPM Tier',
+    title: 'Week 2 OPM Quiz',
     badge: 'Modern & Nostalgic',
     color: 'from-orange-500 to-amber-600',
     borderColor: 'border-orange-400',
@@ -153,7 +153,7 @@ export const OPM_QUIZ_DATA: Record<string, CategoryQuestions> = {
     ],
   },
   medium: {
-    title: 'Medium OPM Tier',
+    title: 'Week 3 OPM Quiz',
     badge: 'Band Classics & Lore',
     color: 'from-amber-600 to-red-600',
     borderColor: 'border-amber-500',
@@ -221,7 +221,7 @@ export const OPM_QUIZ_DATA: Record<string, CategoryQuestions> = {
     ],
   },
   hard: {
-    title: 'Hard OPM Tier',
+    title: 'Week 4 OPM Quiz',
     badge: 'OPM Connoisseur',
     color: 'from-red-600 to-rose-700',
     borderColor: 'border-red-500',

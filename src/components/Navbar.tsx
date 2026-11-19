@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { Mail, MapPin, Send, X, MessageSquare, CheckCircle2 } from 'lucide-react';
+import { Mail, MapPin, Send, X, MessageSquare, Menu } from 'lucide-react';
 import mxLogoImg from '../assets/images/public/MX logo - alt2 1.png';
 import confirmationBg from '../assets/images/public/confirmation.jpg';
 
@@ -26,6 +26,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   isHeaderButtonsVisible = false,
 }) => {
   const [showContactModal, setShowContactModal] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
 
@@ -74,15 +75,18 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       {/* Top Header Navigation Bar */}
-      <header className={`fixed top-0 left-0 right-0 z-[999] px-6 sm:px-10 py-3 sm:py-4 flex items-center justify-between transition-all duration-300 ${
-        isScrolled
-          ? 'bg-neutral-950/80 backdrop-blur-md border-b border-white/10 shadow-lg shadow-black/40'
+      <header className={`fixed top-0 left-0 right-0 z-[999] px-4 sm:px-6 md:px-10 py-3 sm:py-4 flex items-center justify-between transition-all duration-300 ${
+        isScrolled || mobileMenuOpen
+          ? 'bg-neutral-950/90 backdrop-blur-md border-b border-white/10 shadow-lg shadow-black/40'
           : 'bg-transparent'
       }`}>
         {/* Brand Logo */}
         <div 
-          onClick={() => onNavigate('hero')}
-          className="flex items-center gap-3 cursor-pointer group select-none"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            onNavigate('hero');
+          }}
+          className="flex items-center gap-3 cursor-pointer group select-none shrink-0"
         >
           <img
             ref={headerLogoRef}
@@ -94,8 +98,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           />
         </div>
 
-        {/* Header Nav Items - Each button has its own fade-in transition */}
-        <nav className="flex items-center gap-3 sm:gap-6 md:gap-8">
+        {/* Desktop & Tablet Header Nav Items */}
+        <nav className="hidden md:flex items-center gap-5 lg:gap-8">
           {navItems.map((item, idx) => {
             const isActive = activeIndex === item.index;
             const transitionDelay = showNavButtons && activeIndex === 0 ? `${idx * 110}ms` : '0ms';
@@ -106,7 +110,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={item.id}
                   onClick={() => setShowContactModal(true)}
                   style={{ transitionDelay }}
-                  className={`px-2.5 py-1 text-xs sm:text-sm font-[400] tracking-wider uppercase text-white/80 hover:text-white hover:scale-105 transition-all duration-700 ease-out cursor-pointer ${
+                  className={`px-2.5 py-1 text-xs lg:text-sm font-[400] tracking-wider uppercase text-white/80 hover:text-white hover:scale-105 transition-all duration-700 ease-out cursor-pointer whitespace-nowrap ${
                     showNavButtons
                       ? 'opacity-100 translate-y-0 pointer-events-auto'
                       : 'opacity-0 -translate-y-3 pointer-events-none'
@@ -122,7 +126,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 key={item.id}
                 onClick={() => onNavigate(item.id)}
                 style={{ transitionDelay }}
-                className={`relative px-2.5 py-1 text-xs sm:text-sm font-[400] tracking-wider uppercase transition-all duration-700 ease-out cursor-pointer ${
+                className={`relative px-2.5 py-1 text-xs lg:text-sm font-[400] tracking-wider uppercase transition-all duration-700 ease-out cursor-pointer whitespace-nowrap ${
                   showNavButtons
                     ? 'opacity-100 translate-y-0 pointer-events-auto'
                     : 'opacity-0 -translate-y-3 pointer-events-none'
@@ -140,13 +144,61 @@ export const Navbar: React.FC<NavbarProps> = ({
             );
           })}
         </nav>
+
+        {/* Mobile Hamburger Button */}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={mobileMenuOpen}
+          className={`md:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white transition-all duration-500 cursor-pointer ${
+            showNavButtons
+              ? 'opacity-100 translate-y-0 pointer-events-auto'
+              : 'opacity-0 -translate-y-3 pointer-events-none'
+          }`}
+        >
+          {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+
+        {/* Mobile Slide-Down Navigation Menu */}
+        {mobileMenuOpen && (
+          <div className="md:hidden absolute top-full left-0 right-0 bg-neutral-950/95 backdrop-blur-2xl border-b border-white/15 shadow-2xl px-4 py-4 flex flex-col gap-1.5">
+            {navItems.map((item) => {
+              const isActive = activeIndex === item.index;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    if (!item.isLink) {
+                      setShowContactModal(true);
+                    } else {
+                      onNavigate(item.id);
+                    }
+                  }}
+                  className={`w-full px-4 py-3 rounded-xl text-left text-sm font-bold tracking-wider uppercase transition-colors flex items-center justify-between cursor-pointer ${
+                    isActive
+                      ? 'bg-orange-500/20 text-orange-400 border border-orange-500/40'
+                      : 'text-white/85 hover:bg-white/10 hover:text-white border border-transparent'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {isActive && (
+                    <span className="w-2 h-2 rounded-full bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.9)]" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </header>
 
       {/* Subscribe Modal Form */}
       {showSubscribeModal && (
         <div className="fixed inset-0 z-[1001] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
           <div 
-            className={`relative w-full max-w-md border border-orange-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-5 text-white overflow-hidden ${
+            className={`relative w-full max-w-md max-h-[90dvh] overflow-y-auto border border-orange-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-5 text-white ${
               subscribeSuccess ? 'bg-cover bg-center' : 'bg-neutral-950'
             }`}
             style={subscribeSuccess ? { backgroundImage: `url(${confirmationBg})` } : undefined}
@@ -239,7 +291,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Contact Us Modal */}
       {showContactModal && (
         <div className="fixed inset-0 z-[1001] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md bg-neutral-950 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-5 text-white">
+          <div className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto bg-neutral-950 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-5 text-white">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div className="flex items-center gap-2.5">
