@@ -9,6 +9,9 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import RotatingText, { RotatingTextRef } from './RotatingText';
 import { getArtistAvatar } from '../utils/artistAvatars';
 import fourthWallLogoImg from '../assets/images/public/1794575881440531.png';
+import coverEmergingImg from '../assets/images/public/Cover.png';
+import coverEstablishedImg from '../assets/images/public/Cover 1.png';
+import coverRegionalImg from '../assets/images/public/Regional & Indie Standouts.png';
 
 interface CardSwapPageProps {
   isActivePage?: boolean;
@@ -38,6 +41,7 @@ type CategoryId = (typeof CATEGORY_TABS)[number];
 
 interface CategoryCardMeta {
   id: CategoryId;
+  coverImage: string;
 }
 
 interface CategoryReleaseSchedule {
@@ -61,9 +65,9 @@ const CATEGORY_RELEASE_DATES: Partial<Record<CategoryId, CategoryReleaseSchedule
 };
 
 const CATEGORY_CARDS_META: CategoryCardMeta[] = [
-  { id: 'Regional & Indie Standouts' },
-  { id: 'Established Touring Artists' },
-  { id: 'Emerging Touring Artists' }
+  { id: 'Regional & Indie Standouts', coverImage: coverRegionalImg },
+  { id: 'Established Touring Artists', coverImage: coverEstablishedImg },
+  { id: 'Emerging Touring Artists', coverImage: coverEmergingImg }
 ];
 
 const ROTATING_CATEGORIES = [
@@ -479,8 +483,8 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
   const isBelowMd = viewportWidth < 768;
   const carouselCardWidth = isXxsScreen ? 152 : isXsScreen ? 170 : isSmScreen ? 196 : 280;
   const carouselCardHeight = isXxsScreen ? 236 : isXsScreen ? 264 : isSmScreen ? 304 : 420;
-  const mobileCatCardWidth = isXxsScreen ? 156 : isXsScreen ? 176 : isSmScreen ? 200 : 228;
-  const mobileCatCardHeight = isXxsScreen ? 242 : isXsScreen ? 272 : isSmScreen ? 308 : 346;
+  const mobileCatCardWidth = isXxsScreen ? 176 : isXsScreen ? 192 : isSmScreen ? 216 : 240;
+  const mobileCatCardHeight = Math.round(mobileCatCardWidth * 1.25);
   const mobileCatSpacing = isXxsScreen ? 58 : isXsScreen ? 68 : isSmScreen ? 82 : 110;
 
   const mobileCenteredCategory =
@@ -510,6 +514,10 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
       ? REGIONAL_INDIE_CARDS_MAP[activeRegionalTab]
       : CATEGORY_CARDS_MAP[activeCategoryKey] || CATEGORY_CARDS_MAP[DEFAULT_CATEGORY];
   const activeCard = cards[currentIndex] || cards[0];
+  const activeCategoryCover =
+    CATEGORY_CARDS_META.find((cat) => cat.id === activeCategoryKey)?.coverImage ?? activeCard.image;
+  const backdropReflectionImage =
+    selectedCategory === null ? activeCategoryCover : activeCard.image;
 
   // Trigger opening transition when user is on the whole page of the second page
   useEffect(() => {
@@ -704,8 +712,8 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
       }`}>
         {/* Dynamic artwork reflection - subtle blur so the image is clearly visible through the glass */}
         <img
-          key={activeCard.image}
-          src={activeCard.image}
+          key={backdropReflectionImage}
+          src={backdropReflectionImage}
           alt=""
           aria-hidden="true"
           className="absolute inset-0 w-full h-full object-cover scale-105 blur-md opacity-60 transition-opacity duration-700 ease-out"
@@ -900,9 +908,6 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                   style={{ height: Math.ceil(mobileCatCardHeight * 1.04) + 32 }}
                 >
                   {CATEGORY_CARDS_META.map((catMeta, idx) => {
-                    const catCards = CATEGORY_CARDS_MAP[catMeta.id] || [];
-                    const leadArtist = catCards[0];
-
                     // Shortest cyclic offset among 3 category cards (-1, 0, +1)
                     let offset =
                       ((idx - categoryMobileIndex) % CATEGORY_CARDS_META.length +
@@ -945,6 +950,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                               handleOpenCategory(catMeta.id);
                             }
                           }}
+                          aria-label={catMeta.id}
                           className={`group relative w-full h-full rounded-[20px] overflow-hidden border ${
                             isCurrentCenter
                               ? 'border-white/35 shadow-[0_18px_40px_rgba(0,0,0,0.75)]'
@@ -955,30 +961,24 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                         >
                           {/* Full-bleed Clear Photography/Artwork */}
                           <div className="absolute inset-0 w-full h-full">
-                            {leadArtist && (
-                              <img
-                                src={leadArtist.image}
-                                alt={catMeta.id}
-                                className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                              />
-                            )}
+                            <img
+                              src={catMeta.coverImage}
+                              alt={catMeta.id}
+                              className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                            />
                           </div>
 
-                          {/* Seamless Lower Gradient Scrim (no maskImage/backdrop-filter seam during horizontal slide) */}
+                          {/* Subtle Bottom Gradient Scrim for CTA contrast */}
                           <div
                             className="absolute inset-0 pointer-events-none"
                             style={{
                               background:
-                                'linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 38%, rgba(0, 0, 0, 0.28) 58%, rgba(0, 0, 0, 0.72) 78%, rgba(0, 0, 0, 0.92) 100%)'
+                                'linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, 0.22) 82%, rgba(0, 0, 0, 0.45) 100%)'
                             }}
                           />
 
-                          {/* Bottom Frosted Card Content */}
-                          <div className="relative z-10 p-3 flex flex-col items-center gap-2 text-center">
-                            <h3 className="text-[13px] font-bold text-white leading-snug tracking-tight drop-shadow-sm text-center w-full">
-                              {catMeta.id}
-                            </h3>
-
+                          {/* Bottom CTA Button */}
+                          <div className="relative z-10 p-3 flex flex-col items-center text-center">
                             <span className="self-center px-4 py-1.5 rounded-full font-extrabold text-[10px] tracking-wider uppercase bg-white group-hover:bg-[#c2410c] text-[#c2410c] group-hover:text-white border border-white group-hover:border-[#c2410c] shadow-[0_8px_18px_rgba(0,0,0,0.3)] transition-all duration-300 text-center">
                               VIEW MORE
                             </span>
@@ -1009,11 +1009,9 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ duration: 0.35, ease: 'easeOut' }}
-                className="relative w-full max-w-6xl mx-auto md:block md:h-[470px] lg:h-[490px]"
+                className="relative w-full max-w-6xl mx-auto md:block md:h-[445px] lg:h-[465px]"
               >
                 {CATEGORY_CARDS_META.map((catMeta, idx) => {
-                  const catCards = CATEGORY_CARDS_MAP[catMeta.id] || [];
-                  const leadArtist = catCards[0];
                   const isCenterCard = idx === 1;
 
                   // Overlapping horizontal stepped cascade matching desktop layout
@@ -1032,7 +1030,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                   return (
                     <div
                       key={catMeta.id}
-                      className={`w-[315px] lg:w-[330px] md:absolute md:left-1/2 md:top-1/2 md:-ml-[157.5px] lg:-ml-[165px] md:-mt-[215px] lg:-mt-[225px] transition-all duration-1000 ease-out ${positionClasses}`}
+                      className={`w-[315px] lg:w-[330px] md:absolute md:left-1/2 md:top-1/2 md:-ml-[157.5px] lg:-ml-[165px] md:-mt-[197px] lg:-mt-[206px] transition-all duration-1000 ease-out ${positionClasses}`}
                       style={{
                         opacity: isCardsVisible ? 1 : 0
                       }}
@@ -1042,7 +1040,8 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                         onClick={() => isScattered && handleOpenCategory(catMeta.id)}
                         onMouseEnter={() => setHoveredCategory(catMeta.id)}
                         onMouseLeave={() => setHoveredCategory(null)}
-                        className={`group relative w-full h-[430px] lg:h-[450px] rounded-[26px] overflow-hidden border ${
+                        aria-label={catMeta.id}
+                        className={`group relative w-full h-[394px] lg:h-[413px] rounded-[26px] overflow-hidden border ${
                           isCenterCard
                             ? 'border-white/35 shadow-[0_28px_70px_rgba(0,0,0,0.8)]'
                             : 'border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.65)]'
@@ -1054,31 +1053,24 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                       >
                         {/* Full-bleed Clear Photography/Artwork */}
                         <div className="absolute inset-0 w-full h-full">
-                          {leadArtist && (
-                            <img
-                              src={leadArtist.image}
-                              alt={catMeta.id}
-                              className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                            />
-                          )}
+                          <img
+                            src={catMeta.coverImage}
+                            alt={catMeta.id}
+                            className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                          />
                         </div>
 
-                        {/* Seamless Lower Gradient Scrim (no maskImage/backdrop-filter seam during card transitions) */}
+                        {/* Subtle Bottom Gradient Scrim for CTA contrast */}
                         <div
                           className="absolute inset-0 pointer-events-none"
                           style={{
                             background:
-                              'linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.28) 60%, rgba(0, 0, 0, 0.72) 80%, rgba(0, 0, 0, 0.92) 100%)'
+                              'linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 64%, rgba(0, 0, 0, 0.22) 82%, rgba(0, 0, 0, 0.45) 100%)'
                           }}
                         />
 
-                        {/* Bottom Frosted Card Content */}
-                        <div className="relative z-10 p-5 flex flex-col items-center gap-3 text-center">
-                          {/* Centered Category Title */}
-                          <h3 className="text-[19px] font-bold text-white leading-snug tracking-tight drop-shadow-sm text-center w-full">
-                            {catMeta.id}
-                          </h3>
-
+                        {/* Bottom CTA Button */}
+                        <div className="relative z-10 p-5 flex flex-col items-center text-center">
                           {/* View More Pill CTA matching landing page button size */}
                           <span className="self-center px-8 py-3.5 rounded-full font-extrabold text-xs sm:text-sm tracking-wider uppercase bg-white group-hover:bg-[#c2410c] text-[#c2410c] group-hover:text-white border border-white group-hover:border-[#c2410c] shadow-[0_10px_25px_rgba(0,0,0,0.3)] group-hover:shadow-[0_12px_30px_rgba(194,65,12,0.45)] transition-all duration-300 text-center">
                             VIEW MORE
