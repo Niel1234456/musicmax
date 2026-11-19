@@ -405,9 +405,9 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
     const interval = setInterval(syncClock, intervalMs);
 
     // Schedule exact wake-up timer if the next unlock timestamp is within 24 hours
-    const upcomingUnlocks = CIAO_CARDS.filter((c) => !c.forceUnlocked)
-      .map(getCardUnlockTimestamp)
-      .filter((ts) => ts > Date.now());
+    const upcomingUnlocks = CIAO_CARDS.map(getCardUnlockTimestamp).filter(
+      (ts) => ts > Date.now()
+    );
     const nextUnlockTs = upcomingUnlocks.length > 0 ? Math.min(...upcomingUnlocks) : null;
     const msUntilNext = nextUnlockTs !== null ? nextUnlockTs - Date.now() : null;
     const exactTimeout =

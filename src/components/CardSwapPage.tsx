@@ -40,9 +40,24 @@ interface CategoryCardMeta {
   id: CategoryId;
 }
 
-const CATEGORY_RELEASE_DATES: Partial<Record<CategoryId, string>> = {
-  'Established Touring Artists': 'December 11, 2026',
-  'Emerging Touring Artists': 'December 7, 2026'
+interface CategoryReleaseSchedule {
+  label: string;
+  unlockMs: number;
+}
+
+const CATEGORY_RELEASE_DATES: Partial<Record<CategoryId, CategoryReleaseSchedule>> = {
+  'Regional & Indie Standouts': {
+    label: 'November 23, 2026',
+    unlockMs: new Date(2026, 10, 23, 0, 0, 0, 0).getTime(),
+  },
+  'Established Touring Artists': {
+    label: 'December 11, 2026',
+    unlockMs: new Date(2026, 11, 11, 0, 0, 0, 0).getTime(),
+  },
+  'Emerging Touring Artists': {
+    label: 'December 7, 2026',
+    unlockMs: new Date(2026, 11, 7, 0, 0, 0, 0).getTime(),
+  },
 };
 
 const CATEGORY_CARDS_META: CategoryCardMeta[] = [
@@ -472,9 +487,24 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
     selectedCategory === null && isBelowMd
       ? CATEGORY_CARDS_META[categoryMobileIndex]?.id
       : undefined;
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const syncClock = () => setNowMs(Date.now());
+    syncClock();
+    const interval = setInterval(syncClock, 15000);
+    window.addEventListener('focus', syncClock);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', syncClock);
+    };
+  }, []);
+
   const activeCategoryKey: CategoryId =
     selectedCategory || hoveredCategory || mobileCenteredCategory || DEFAULT_CATEGORY;
-  const scheduledReleaseDate = selectedCategory ? CATEGORY_RELEASE_DATES[selectedCategory] : undefined;
+  const releaseSchedule = selectedCategory ? CATEGORY_RELEASE_DATES[selectedCategory] : undefined;
+  const scheduledReleaseDate =
+    releaseSchedule && nowMs < releaseSchedule.unlockMs ? releaseSchedule.label : undefined;
   const cards =
     selectedCategory === 'Regional & Indie Standouts'
       ? REGIONAL_INDIE_CARDS_MAP[activeRegionalTab]
@@ -804,8 +834,8 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
               </button>
             </div>
 
-            {/* Four Regional Tabs shown specifically for Regional & Indie Standouts - single straight row */}
-            {selectedCategory === 'Regional & Indie Standouts' && (
+            {/* Four Regional Tabs shown specifically for Regional & Indie Standouts once released */}
+            {selectedCategory === 'Regional & Indie Standouts' && !scheduledReleaseDate && (
               <div
                 role="tablist"
                 aria-label="Philippine regions"

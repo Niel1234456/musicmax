@@ -125,7 +125,7 @@ export default function App() {
       {/* Primary Global Background Image */}
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none bg-[#180803]">
         <img 
-          src="/background (2).png" 
+          src="/background (2).webp" 
           alt="" 
           aria-hidden="true" 
           className="absolute inset-0 w-full h-full object-cover brightness-105" 

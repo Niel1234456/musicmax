@@ -1,8 +1,7 @@
 'use client';
 
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { CheckmarkBadge01Icon, FingerPrintIcon } from '@hugeicons/core-free-icons';
+import { BadgeCheck, Fingerprint } from 'lucide-react';
 
 export interface ReflectiveCardProps {
   name?: string;
@@ -1169,7 +1168,7 @@ export const ReflectiveCard = ({
                 <div className="flex items-center gap-3 text-[13px] leading-5">
                   {badge && (
                     <span className="inline-flex items-center gap-1.5 font-medium [color:var(--rc-ink)]">
-                      <HugeiconsIcon icon={CheckmarkBadge01Icon} size={16} strokeWidth={1.8} />
+                      <BadgeCheck size={16} strokeWidth={1.8} />
                       {badge}
                     </span>
                   )}
@@ -1204,7 +1203,7 @@ export const ReflectiveCard = ({
                     style={TILE_STYLE}
                   >
                     <span className="pointer-events-none absolute inset-0 rounded-[inherit]" style={TILE_RIM_STYLE} />
-                    <HugeiconsIcon icon={FingerPrintIcon} size={22} strokeWidth={1.6} />
+                    <Fingerprint size={22} strokeWidth={1.6} />
                   </span>
                 </div>
               )}

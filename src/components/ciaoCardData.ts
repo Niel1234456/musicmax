@@ -1,7 +1,7 @@
-import card1Img from '../assets/images/public/1.png';
-import card2Img from '../assets/images/public/2.png';
-import card3Img from '../assets/images/public/3.png';
-import card4Img from '../assets/images/public/4.png';
+import card1Img from '../assets/images/public/1.webp';
+import card2Img from '../assets/images/public/2.webp';
+import card3Img from '../assets/images/public/3.webp';
+import card4Img from '../assets/images/public/4.webp';
 
 export interface CiaoCardData {
   className: string;
@@ -17,7 +17,6 @@ export interface CiaoCardData {
     month: number; // 1-indexed (11 = November, 12 = December)
     day: number;
   };
-  forceUnlocked?: boolean;
 }
 
 export const CIAO_CARDS: CiaoCardData[] = [
@@ -31,7 +30,6 @@ export const CIAO_CARDS: CiaoCardData[] = [
     shortDateLabel: 'Nov 23',
     fullDateLabel: 'November 23, 2026',
     unlockDate: { year: 2026, month: 11, day: 23 },
-    forceUnlocked: true,
   },
   {
     className: 'normal',
@@ -77,7 +75,6 @@ export const isCardUnlocked = (
   card: CiaoCardData,
   nowMs: number = Date.now()
 ): boolean => {
-  if (card.forceUnlocked) return true;
   return nowMs >= getCardUnlockTimestamp(card);
 };
 
