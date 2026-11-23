@@ -1,11 +1,12 @@
 import nodemailer from 'nodemailer';
-import { isDatabaseConfigured } from '../db/index.ts';
-import { getOrCreateUser } from '../db/users.ts';
+import {
+  getDatabaseConfigIssue,
+  isDatabaseConfigured,
+} from '../db/index.ts';
 import {
   markWinnerNotificationSent,
   recordWinnerClaim,
 } from '../db/winners.ts';
-import { adminAuth } from '../lib/firebase-admin.ts';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -36,6 +37,41 @@ export function isSmtpConfigured(): boolean {
   return Boolean(
     process.env.SMTP_USER?.trim() && process.env.SMTP_APP_PASSWORD?.trim()
   );
+}
+
+export function describeDatabaseError(err: unknown): string {
+  const root =
+    err && typeof err === 'object' && 'cause' in err && (err as { cause?: unknown }).cause
+      ? (err as { cause: unknown }).cause
+      : err;
+  const code =
+    root && typeof root === 'object' && 'code' in root
+      ? String((root as { code?: unknown }).code || '')
+      : '';
+  const message =
+    root && typeof root === 'object' && 'message' in root
+      ? String((root as { message?: unknown }).message || '')
+      : '';
+
+  if (code === '42P01' || message.includes('relation "winners" does not exist')) {
+    return 'The "winners" table was not found in Supabase. Please run the CREATE TABLE SQL in Supabase SQL Editor.';
+  }
+  if (code === '28P01' || message.toLowerCase().includes('password authentication failed')) {
+    return 'Database authentication failed. Please check the password in your Supabase DATABASE_URL.';
+  }
+  if (code === 'ENETUNREACH' || code === 'EHOSTUNREACH') {
+    return 'Could not reach the Supabase host over IPv6. Use the Session pooler or Transaction pooler URI from Supabase -> Connect.';
+  }
+  if (code === 'ENOTFOUND') {
+    return 'Database hostname could not be resolved. Please verify your Supabase DATABASE_URL.';
+  }
+  if (code === 'ETIMEDOUT' || message.toLowerCase().includes('timeout')) {
+    return 'Timed out connecting to Supabase. Please use the Session pooler or Transaction pooler URI from Supabase -> Connect.';
+  }
+  if (message.toLowerCase().includes('certificate')) {
+    return 'Database SSL handshake failed. Please verify your Supabase connection string.';
+  }
+  return 'Unable to record winner claim in the database right now. Please try again.';
 }
 
 export async function sendWinnerNotifications(params: {
@@ -170,7 +206,7 @@ export async function sendWinnerNotifications(params: {
 
 export async function processWinnerClaim(
   payload: ClaimRewardPayload,
-  authHeader?: string
+  _authHeader?: string
 ): Promise<ClaimRewardResult> {
   const rawEmail =
     typeof payload?.email === 'string' ? payload.email.trim() : '';
@@ -209,6 +245,14 @@ export async function processWinnerClaim(
     };
   }
 
+  const dbConfigIssue = getDatabaseConfigIssue();
+  if (dbConfigIssue) {
+    return {
+      status: 500,
+      body: { error: dbConfigIssue },
+    };
+  }
+
   const dbConfigured = isDatabaseConfigured();
   const smtpConfigured = isSmtpConfigured();
 
@@ -220,7 +264,7 @@ export async function processWinnerClaim(
       status: 503,
       body: {
         error:
-          'Reward claims are not configured on this server yet. Set SMTP_USER and SMTP_APP_PASSWORD (and optionally DATABASE_URL) in environment variables.',
+          'Reward claims are not configured on this server yet. Set DATABASE_URL, SMTP_USER, and SMTP_APP_PASSWORD in environment variables.',
       },
     };
   }
@@ -229,33 +273,24 @@ export async function processWinnerClaim(
   let storedInDatabase = false;
 
   if (dbConfigured) {
-    let linkedUserId: number | null = null;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      try {
-        const decoded = await adminAuth.verifyIdToken(
-          authHeader.split('Bearer ')[1]
-        );
-        const dbUser = await getOrCreateUser(
-          decoded.uid,
-          decoded.email || rawEmail
-        );
-        linkedUserId = dbUser?.id ?? null;
-      } catch {
-        // Proceed as guest winner claim if optional token is absent or invalid
-      }
+    try {
+      const winnerRecord = await recordWinnerClaim({
+        userId: null,
+        email: rawEmail,
+        categoryKey,
+        weekNumber,
+        weekLabel,
+        score,
+        totalQuestions,
+      });
+      winnerId = winnerRecord.id;
+      storedInDatabase = true;
+    } catch (dbErr) {
+      return {
+        status: 500,
+        body: { error: describeDatabaseError(dbErr) },
+      };
     }
-
-    const winnerRecord = await recordWinnerClaim({
-      userId: linkedUserId,
-      email: rawEmail,
-      categoryKey,
-      weekNumber,
-      weekLabel,
-      score,
-      totalQuestions,
-    });
-    winnerId = winnerRecord.id;
-    storedInDatabase = true;
   }
 
   let notificationSent = false;
@@ -276,7 +311,11 @@ export async function processWinnerClaim(
       winnerAutoReplied = emailResult.winnerAutoReplied;
 
       if (notificationSent && winnerId !== null) {
-        await markWinnerNotificationSent(winnerId);
+        try {
+          await markWinnerNotificationSent(winnerId);
+        } catch (markErr) {
+          console.error('Failed to mark winner notification sent:', markErr);
+        }
       }
     } catch (emailErr) {
       console.error('Failed to process winner emails:', emailErr);
@@ -288,7 +327,7 @@ export async function processWinnerClaim(
       status: 502,
       body: {
         error:
-          'Unable to deliver your reward claim email right now. Please try again later.',
+          'Unable to deliver your reward claim right now. Please check your database and email settings.',
       },
     };
   }

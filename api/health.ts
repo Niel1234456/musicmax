@@ -1,10 +1,14 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import {
   createPool,
+  getDatabaseConfigIssue,
   getDatabaseMode,
   isDatabaseConfigured,
 } from '../src/db/index.ts';
-import { isSmtpConfigured } from '../src/server/rewardService.ts';
+import {
+  describeDatabaseError,
+  isSmtpConfigured,
+} from '../src/server/rewardService.ts';
 
 interface VercelResponse extends ServerResponse {
   status(code: number): VercelResponse;
@@ -17,11 +21,13 @@ export default async function handler(req: IncomingMessage, res: VercelResponse)
   }
 
   const databaseMode = getDatabaseMode();
+  const databaseConfigIssue = getDatabaseConfigIssue();
   const databaseConfigured = isDatabaseConfigured();
   const smtpConfigured = isSmtpConfigured();
 
   let databaseConnected = false;
   let winnersTableExists = false;
+  let databaseErrorHint: string | null = databaseConfigIssue;
 
   if (databaseConfigured) {
     try {
@@ -31,8 +37,13 @@ export default async function handler(req: IncomingMessage, res: VercelResponse)
       );
       databaseConnected = true;
       winnersTableExists = Boolean(result.rows[0]?.winners_table);
+      if (!winnersTableExists) {
+        databaseErrorHint =
+          'Connected to Supabase, but the "winners" table does not exist yet. Run the CREATE TABLE SQL in Supabase SQL Editor.';
+      }
     } catch (err) {
       console.error('Health check DB probe failed:', err);
+      databaseErrorHint = describeDatabaseError(err);
     }
   }
 
@@ -43,6 +54,7 @@ export default async function handler(req: IncomingMessage, res: VercelResponse)
     databaseMode,
     databaseConnected,
     winnersTableExists,
+    databaseErrorHint,
     smtpConfigured,
   });
 }

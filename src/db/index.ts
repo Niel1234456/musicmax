@@ -6,7 +6,7 @@ declare global {
   var _postgresPool: Pool | undefined;
 }
 
-function getCleanDatabaseUrl(): string {
+export function getCleanDatabaseUrl(): string {
   const raw = process.env.DATABASE_URL?.trim() || '';
   return raw.replace(/^["']|["']$/g, '').trim();
 }
@@ -22,8 +22,25 @@ export function getDatabaseMode(): 'cloudsql' | 'database_url' | 'none' {
   return 'none';
 }
 
+export function getDatabaseConfigIssue(): string | null {
+  if (getDatabaseMode() !== 'database_url') return null;
+
+  const databaseUrl = getCleanDatabaseUrl();
+  if (!databaseUrl) return null;
+
+  if (/^https?:\/\//i.test(databaseUrl)) {
+    return 'DATABASE_URL is an HTTPS URL instead of a PostgreSQL connection string. Copy the postgresql:// URI from Supabase -> Connect -> Session pooler (or Transaction pooler).';
+  }
+
+  if (!/^postgres(ql)?:\/\//i.test(databaseUrl)) {
+    return 'DATABASE_URL must start with postgresql:// or postgres://.';
+  }
+
+  return null;
+}
+
 export function isDatabaseConfigured(): boolean {
-  return getDatabaseMode() !== 'none';
+  return getDatabaseMode() !== 'none' && !getDatabaseConfigIssue();
 }
 
 function buildPoolConfig(): PoolConfig {
@@ -46,7 +63,7 @@ function buildPoolConfig(): PoolConfig {
   }
 
   const databaseUrl = getCleanDatabaseUrl();
-  if (databaseUrl) {
+  if (databaseUrl && !getDatabaseConfigIssue()) {
     const isLocal =
       databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');
     return {

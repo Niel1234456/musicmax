@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import {
   createPool,
+  getDatabaseConfigIssue,
   getDatabaseMode,
   isDatabaseConfigured,
 } from './src/db/index.ts';
@@ -11,6 +12,7 @@ import { getOrCreateUser } from './src/db/users.ts';
 import { listWinnerClaims } from './src/db/winners.ts';
 import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import {
+  describeDatabaseError,
   isSmtpConfigured,
   processWinnerClaim,
 } from './src/server/rewardService.ts';
@@ -23,11 +25,13 @@ async function startServer() {
 
   app.get('/api/health', async (_req, res) => {
     const databaseMode = getDatabaseMode();
+    const databaseConfigIssue = getDatabaseConfigIssue();
     const databaseConfigured = isDatabaseConfigured();
     const smtpConfigured = isSmtpConfigured();
 
     let databaseConnected = false;
     let winnersTableExists = false;
+    let databaseErrorHint: string | null = databaseConfigIssue;
 
     if (databaseConfigured) {
       try {
@@ -37,8 +41,13 @@ async function startServer() {
         );
         databaseConnected = true;
         winnersTableExists = Boolean(result.rows[0]?.winners_table);
+        if (!winnersTableExists) {
+          databaseErrorHint =
+            'Connected to database, but the "winners" table does not exist yet.';
+        }
       } catch (err) {
         console.error('Health check DB probe failed:', err);
+        databaseErrorHint = describeDatabaseError(err);
       }
     }
 
@@ -49,6 +58,7 @@ async function startServer() {
       databaseMode,
       databaseConnected,
       winnersTableExists,
+      databaseErrorHint,
       smtpConfigured,
     });
   });
