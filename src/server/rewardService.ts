@@ -180,15 +180,81 @@ export async function sendWinnerNotifications(params: {
   }
 
   try {
+    const { existsSync, readFileSync } = await import('fs');
+    const path = await import('path');
+
+    const socialItems = [
+      {
+        name: 'Facebook',
+        href: 'https://www.facebook.com/musicmax.ph',
+        cid: 'social-facebook',
+        file: 'facebook.png',
+      },
+      {
+        name: 'TikTok',
+        href: 'https://www.tiktok.com/@musicmaxph',
+        cid: 'social-tiktok',
+        file: 'tiktok.png',
+      },
+      {
+        name: 'YouTube',
+        href: 'https://www.youtube.com/@MusicMax-PH/shorts',
+        cid: 'social-youtube',
+        file: 'youtube.png',
+      },
+    ];
+
+    const attachments: Array<{
+      filename: string;
+      content: Buffer;
+      cid: string;
+      contentDisposition: 'inline';
+    }> = [];
+
+    const attachedCids = new Set<string>();
+    for (const item of socialItems) {
+      const iconPath = path.resolve(
+        process.cwd(),
+        'src',
+        'assets',
+        'images',
+        item.file
+      );
+      if (existsSync(iconPath)) {
+        attachments.push({
+          filename: item.file,
+          content: readFileSync(iconPath),
+          cid: item.cid,
+          contentDisposition: 'inline',
+        });
+        attachedCids.add(item.cid);
+      }
+    }
+
+    const socialLinksHtml = socialItems
+      .map((item) => {
+        if (attachedCids.has(item.cid)) {
+          return `<a href="${item.href}" target="_blank" rel="noopener noreferrer" style="display: inline-block; margin: 0 8px; text-decoration: none;" title="${item.name}"><img src="cid:${item.cid}" alt="${item.name}" width="32" height="32" style="width: 32px; height: 32px; border-radius: 50%; display: block; border: 0;" /></a>`;
+        }
+        return `<a href="${item.href}" target="_blank" rel="noopener noreferrer" style="display: inline-block; margin: 0 6px; padding: 6px 12px; border-radius: 999px; background: #fff7ed; border: 1px solid #fed7aa; color: #c2410c; font-size: 12px; font-weight: 700; text-decoration: none;">${item.name}</a>`;
+      })
+      .join('');
+
     await transporter.sendMail({
       from: `"Music Max OPM Quiz" <${smtpUser}>`,
       to: params.winnerEmail,
       replyTo: recipient,
       subject: `Congratulations! Music Max OPM Quiz (${params.weekLabel})`,
+      attachments,
       text: [
         `Congratulations on completing the ${params.weekLabel} OPM Music Challenge with a perfect score of ${params.score}/${params.totalQuestions}!`,
         '',
         'Thank you for entering your email for a chance to get rewarded! Follow our social media pages for weekly winner announcements, and please wait for the admin to email you other details to claim your reward if you are selected.',
+        '',
+        'Follow Music Max:',
+        'Facebook: https://www.facebook.com/musicmax.ph',
+        'TikTok: https://www.tiktok.com/@musicmaxph',
+        'YouTube: https://www.youtube.com/@MusicMax-PH/shorts',
         '',
         '— Music Max',
       ].join('\n'),
@@ -201,7 +267,11 @@ export async function sendWinnerNotifications(params: {
           <div style="padding: 24px; color: #1e293b; font-size: 14px; line-height: 1.6;">
             <p style="margin-top: 0;">Congratulations on completing <strong>${safeWeekLabel}</strong> with a perfect score of <strong>${params.score}/${params.totalQuestions}</strong>!</p>
             <p style="margin-bottom: 12px;">Thank you for entering your email for a chance to get rewarded! <strong>Follow our social media pages for weekly winner announcements.</strong></p>
-            <p style="margin-bottom: 16px;">Please wait for the admin to email you other details to claim your reward if you are selected.</p>
+            <p style="margin-bottom: 18px;">Please wait for the admin to email you other details to claim your reward if you are selected.</p>
+            <div style="text-align: center; padding: 14px 12px; margin-bottom: 16px; background: #fff7ed; border: 1px solid #ffedd5; border-radius: 12px;">
+              <p style="margin: 0 0 10px; font-size: 12px; font-weight: 700; color: #9a3412; text-transform: uppercase; letter-spacing: 0.05em;">Follow Music Max</p>
+              <div>${socialLinksHtml}</div>
+            </div>
             <p style="margin-bottom: 0; font-size: 13px; color: #64748b;">— Music Max Team</p>
           </div>
         </div>

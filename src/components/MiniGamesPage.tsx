@@ -2,6 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Lock, ScrollText, X } from 'lucide-react';
 import bgVideo from '../assets/images/public/Image Crop with Black Footer.mp4';
+import facebookIcon from '../assets/images/facebook.png';
+import tiktokIcon from '../assets/images/tiktok.png';
+import youtubeIcon from '../assets/images/youtube.png';
 import {
   CIAO_CARDS,
   CiaoCardData,
@@ -26,6 +29,24 @@ const getOrdinal = (n: number) => {
   const v = n % 100;
   return n + (suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0]);
 };
+
+const SOCIAL_MEDIA_LINKS = [
+  {
+    name: 'Facebook',
+    href: 'https://www.facebook.com/musicmax.ph',
+    icon: facebookIcon,
+  },
+  {
+    name: 'TikTok',
+    href: 'https://www.tiktok.com/@musicmaxph',
+    icon: tiktokIcon,
+  },
+  {
+    name: 'YouTube',
+    href: 'https://www.youtube.com/@MusicMax-PH/shorts',
+    icon: youtubeIcon,
+  },
+] as const;
 
 const GAME_MECHANICS_GUIDELINES = [
   {
@@ -1373,9 +1394,30 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
                 </h3>
 
                 {/* Subtext description */}
-                <p className="text-xs sm:text-[13px] text-slate-500 font-medium leading-relaxed max-w-[260px] mx-auto mb-4">
+                <p className="text-xs sm:text-[13px] text-slate-500 font-medium leading-relaxed max-w-[260px] mx-auto mb-3">
                   Enter your email for a chance to get rewarded! Follow our social media pages for weekly winner announcements.
                 </p>
+
+                {/* Social Media Icon Links */}
+                <div className="flex items-center justify-center gap-3.5 mb-4">
+                  {SOCIAL_MEDIA_LINKS.map((social) => (
+                    <a
+                      key={social.name}
+                      href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Follow Music Max on ${social.name}`}
+                      title={social.name}
+                      className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center bg-slate-50 border border-slate-200/80 shadow-sm hover:scale-110 hover:shadow-md active:scale-95 transition-all"
+                    >
+                      <img
+                        src={social.icon}
+                        alt={social.name}
+                        className="w-7 h-7 object-contain"
+                      />
+                    </a>
+                  ))}
+                </div>
 
                 {/* Email Input Field & Orange Gradient Pill Button */}
                 <form onSubmit={handleClaimRewardSubmit} className="w-full space-y-3">
@@ -1415,15 +1457,36 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
                 </div>
 
                 <h3 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight mt-1 mb-1">
-                  Reward Claimed!
+                  Congratulations!
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed max-w-[260px] mx-auto mb-4">
+                <p className="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed max-w-[260px] mx-auto mb-3">
                   We've sent a confirmation to:
                   <span className="block font-bold text-amber-600 mt-1 mb-2 break-all bg-amber-50 py-1 px-2.5 rounded-lg border border-amber-200/80">
                     {userEmail}
                   </span>
                   Follow our social media pages for weekly winner announcements.
                 </p>
+
+                {/* Social Media Icon Links */}
+                <div className="flex items-center justify-center gap-3.5 mb-4">
+                  {SOCIAL_MEDIA_LINKS.map((social) => (
+                    <a
+                      key={social.name}
+                      href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Follow Music Max on ${social.name}`}
+                      title={social.name}
+                      className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center bg-slate-50 border border-slate-200/80 shadow-sm hover:scale-110 hover:shadow-md active:scale-95 transition-all"
+                    >
+                      <img
+                        src={social.icon}
+                        alt={social.name}
+                        className="w-7 h-7 object-contain"
+                      />
+                    </a>
+                  ))}
+                </div>
 
                 <button
                   onClick={() => setShowRewardModal(false)}
@@ -1530,9 +1593,30 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
               </div>
 
               {/* Subtext Appreciation description */}
-              <p className="text-xs sm:text-[13px] text-slate-500 font-medium leading-relaxed max-w-[250px] mx-auto mb-5">
+              <p className="text-xs sm:text-[13px] text-slate-500 font-medium leading-relaxed max-w-[250px] mx-auto mb-3.5">
                 Thank you for playing this week's OPM Music Challenge! Don't worry—new questions and rewards will be ready for you next week.
               </p>
+
+              {/* Social Media Icon Links */}
+              <div className="flex items-center justify-center gap-3.5 mb-4">
+                {SOCIAL_MEDIA_LINKS.map((social) => (
+                  <a
+                    key={social.name}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Follow Music Max on ${social.name}`}
+                    title={social.name}
+                    className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center bg-slate-50 border border-slate-200/80 shadow-sm hover:scale-110 hover:shadow-md active:scale-95 transition-all"
+                  >
+                    <img
+                      src={social.icon}
+                      alt={social.name}
+                      className="w-7 h-7 object-contain"
+                    />
+                  </a>
+                ))}
+              </div>
 
               {/* Vibrant Orange Gradient Pill Button */}
               <button

@@ -5,7 +5,7 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Lock, X } from 'lucide-react';
 import RotatingText, { RotatingTextRef } from './RotatingText';
 import { getArtistAvatar } from '../utils/artistAvatars';
 import fourthWallLogoImg from '../assets/images/public/1794575881440531.png';
@@ -27,6 +27,8 @@ export interface OpmCardItem {
   year?: string;
   streams?: string;
   image: string;
+  rankNumber?: number;
+  isPosterCard?: boolean;
 }
 
 const DEFAULT_CATEGORY = 'Regional & Indie Standouts';
@@ -86,23 +88,25 @@ const REGIONAL_TABS = [
 
 type RegionalTabId = (typeof REGIONAL_TABS)[number];
 
+const DEFAULT_REGIONAL_TAB: RegionalTabId = 'North Luzon';
+const LOCKED_REGIONAL_TABS: ReadonlySet<RegionalTabId> = new Set([
+  'South Luzon',
+  'Visayas',
+  'Mindanao'
+]);
+
 const REGIONAL_INDIE_CARDS_MAP: Record<RegionalTabId, OpmCardItem[]> = {
   'North Luzon': [
-    { title: 'Tingin', artist: 'Cup of Joe', genre: 'Baguio · Cordillera Pop', tagline: 'Cordillera hitmakers blending bright guitars with soaring romantic harmonies.', year: '2023', streams: '185M', image: getArtistAvatar('cup-of-joe', 'Cup of Joe', 'Group') },
-    { title: 'Uhaw', artist: 'Dilaw', genre: 'Baguio · Alt Rock', tagline: 'Baguio breakout rock force roaring across northern festivals and national charts.', year: '2023', streams: '220M', image: getArtistAvatar('dilaw', 'Dilaw', 'Group') },
-    { title: 'Pasilyo', artist: 'SunKissed Lola', genre: 'Olongapo · OPM Groove', tagline: 'Olongapo-born chart juggernauts bringing warm Northern soul to big stages.', year: '2023', streams: '250M', image: getArtistAvatar('sunkissed-lola', 'Sunkissed Lola', 'Group') },
-    { title: 'Pinoy Ako', artist: 'Orange & Lemons', genre: 'Bulacan · Pop Rock', tagline: 'Baliuag-born retro-pop rock icons shaping Filipino guitar pop for decades.', year: '2005', streams: '320M', image: getArtistAvatar('orange-and-lemons', 'Orange & Lemons', 'Group') },
-    { title: 'Ikaw Lang', artist: 'NOBITA', genre: 'Bulacan · Pop Ballad', tagline: 'Central Luzon touring balladeers igniting massive heartfelt sing-alongs.', year: '2021', streams: '290M', image: getArtistAvatar('nobita', 'NOBITA', 'Group') },
-    { title: 'Walang Alam', artist: 'Hev Abi', genre: 'Ilocos / La Union · Hip-Hop', tagline: 'Commanding northern crowd energy from San Fernando La Union to Paoay.', year: '2023', streams: '240M', image: getArtistAvatar('hev-abi', 'Hev Abi', 'Solo') },
-    { title: 'Hiwaga', artist: 'Syd Hartha', genre: 'Pampanga · Indie Folk', tagline: 'Central Luzon acoustic poet delivering piercing emotional intimacy.', year: '2021', streams: '29M', image: getArtistAvatar('syd-hartha', 'Syd Hartha', 'Solo') },
-    { title: 'Alipin', artist: 'Shamrock', genre: 'Abra / Pangasinan · Acoustic Rock', tagline: 'Beloved rock hitmakers across Abra, Pangasinan, and Northern Luzon plazas.', year: '2005', streams: '185M', image: getArtistAvatar('shamrock', 'Shamrock', 'Group') },
-    { title: 'Pa-Umaga', artist: 'Al James', genre: 'Pampanga / Pangasinan · Hip-Hop', tagline: 'Laid-back Pinoy rap favorite filling northern provincial arenas.', year: '2018', streams: '280M', image: getArtistAvatar('al-james', 'Al James', 'Solo') },
-    { title: 'Sisikat Ka Iha', artist: 'Bita and the Botflies', genre: 'Nueva Ecija · Indie Art Rock', tagline: 'Theatrical, darkly witty indie rock band rooted in Central Luzon gigs.', year: '2019', streams: '21M', image: getArtistAvatar('bita-and-the-botflies', 'Bita and the Botflies', 'Group') },
-    { title: 'Drunk', artist: 'Cheats', genre: 'Pampanga · Indie Rock', tagline: 'High-energy Philippine indie staple lighting up Angeles and northern sets.', year: '2015', streams: '26M', image: getArtistAvatar('cheats', 'Cheats', 'Group') },
-    { title: 'Sino', artist: 'Unique Salonga', genre: 'Ilocos Norte · Art Rock', tagline: 'Visionary solo songwriter resonating from Batac stages to indie halls.', year: '2018', streams: '82M', image: getArtistAvatar('unique-salonga', 'Unique Salonga', 'Solo') },
-    { title: 'Nandito Na', artist: 'Yden', genre: 'Baguio · Indie Pop', tagline: 'Atmospheric northern indie vocalist emerging from the Baguio music circuit.', year: '2023', streams: '14M', image: getArtistAvatar('yden', 'Yden', 'Solo') },
-    { title: 'Dito Ka Muna', artist: 'Ischi', genre: 'Nueva Ecija · Indie R&B', tagline: 'Fresh Cabanatuan and Muñoz singer-songwriter crafting smooth grooves.', year: '2023', streams: '11M', image: getArtistAvatar('ischi', 'Ischi', 'Solo') },
-    { title: 'Tahan Na', artist: 'SUYEN', genre: 'Baguio · Indie Soul', tagline: 'Expressive young vocalist captivating Baguio and Rizal live sessions.', year: '2024', streams: '16M', image: getArtistAvatar('suyen', 'SUYEN', 'Solo') }
+    { rankNumber: 16, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'Orange & Lemons', genre: 'North Luzon · #16', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #16.', image: '/assets/aistudio/16_4c666f5e.png' },
+    { rankNumber: 17, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'The Ridleys', genre: 'North Luzon · #17', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #17.', image: '/assets/aistudio/17_8f2ea8a0.png' },
+    { rankNumber: 18, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'KAIA', genre: 'North Luzon · #18', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #18.', image: '/assets/aistudio/18_0182a4eb.png' },
+    { rankNumber: 19, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'Yden', genre: 'North Luzon · #19', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #19.', image: '/assets/aistudio/19_d90362de.png' },
+    { rankNumber: 20, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'The Itchyworms', genre: 'North Luzon · #20', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #20.', image: '/assets/aistudio/20_60d75639.png' },
+    { rankNumber: 21, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'Angela Ken', genre: 'North Luzon · #21', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #21.', image: '/assets/aistudio/21_ba0664bb.png' },
+    { rankNumber: 22, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'Autotelic', genre: 'North Luzon · #22', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #22.', image: '/assets/aistudio/22_ee9932eb.png' },
+    { rankNumber: 23, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'Kiyo', genre: 'North Luzon · #23', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #23.', image: '/assets/aistudio/23_36432adc.png' },
+    { rankNumber: 24, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'Earl Agustin', genre: 'North Luzon · #24', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #24.', image: '/assets/aistudio/24_7f409685.png' },
+    { rankNumber: 25, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'HEY JUNE!', genre: 'North Luzon · #25', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #25.', image: '/assets/aistudio/25_f1169735.png' }
   ],
   'South Luzon': [
     { title: 'Padaba Taka', artist: 'dwta', genre: 'Bicol · Indie Folk', tagline: 'Proud Bicolana singer-songwriter enchanting listeners with Bikol folk warmth.', year: '2023', streams: '52M', image: getArtistAvatar('dwta', 'dwta', 'Solo') },
@@ -445,7 +449,7 @@ const RANK_CALCULATION_STEPS: RankingCriterion[] = [
 export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true }) => {
   const rotatingTextRef = useRef<RotatingTextRef>(null);
   const [selectedCategory, setSelectedCategory] = useState<CategoryId | null>(null);
-  const [activeRegionalTab, setActiveRegionalTab] = useState<RegionalTabId>('North Luzon');
+  const [activeRegionalTab, setActiveRegionalTab] = useState<RegionalTabId>(DEFAULT_REGIONAL_TAB);
   const [hoveredCategory, setHoveredCategory] = useState<CategoryId | null>(null);
   const [artistViewMode, setArtistViewMode] = useState<'carousel' | 'grid'>('carousel');
   const [currentIndex, setCurrentIndex] = useState(0); // TOP 01 starts centered by default
@@ -509,15 +513,34 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
   const releaseSchedule = selectedCategory ? CATEGORY_RELEASE_DATES[selectedCategory] : undefined;
   const scheduledReleaseDate =
     releaseSchedule && nowMs < releaseSchedule.unlockMs ? releaseSchedule.label : undefined;
+  const isRegionalTabLocked =
+    selectedCategory === 'Regional & Indie Standouts' &&
+    !scheduledReleaseDate &&
+    LOCKED_REGIONAL_TABS.has(activeRegionalTab);
   const cards =
     selectedCategory === 'Regional & Indie Standouts'
       ? REGIONAL_INDIE_CARDS_MAP[activeRegionalTab]
       : CATEGORY_CARDS_MAP[activeCategoryKey] || CATEGORY_CARDS_MAP[DEFAULT_CATEGORY];
+  const hasPosterCards = cards.some((card) => card.isPosterCard);
+  const activeCarouselCardWidth = hasPosterCards
+    ? (isXxsScreen ? 176 : isXsScreen ? 200 : isSmScreen ? 232 : 320)
+    : carouselCardWidth;
+  const activeCarouselCardHeight = hasPosterCards
+    ? Math.round(activeCarouselCardWidth * 1.25)
+    : carouselCardHeight;
+  const firstRankNumber = cards[0]?.rankNumber ?? 1;
+  const lastRankNumber = cards[cards.length - 1]?.rankNumber ?? cards.length;
+  const viewAllButtonLabel =
+    firstRankNumber > 1 || lastRankNumber !== cards.length
+      ? `VIEW ALL ${firstRankNumber}–${lastRankNumber}`
+      : `VIEW ALL ${cards.length}`;
   const activeCard = cards[currentIndex] || cards[0];
   const activeCategoryCover =
     CATEGORY_CARDS_META.find((cat) => cat.id === activeCategoryKey)?.coverImage ?? activeCard.image;
   const backdropReflectionImage =
-    selectedCategory === null ? activeCategoryCover : activeCard.image;
+    selectedCategory === null || Boolean(scheduledReleaseDate) || isRegionalTabLocked
+      ? activeCategoryCover
+      : activeCard.image;
 
   // Trigger opening transition when user is on the whole page of the second page
   useEffect(() => {
@@ -577,7 +600,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
   useEffect(() => {
     if (isActivePage) {
       setSelectedCategory(null);
-      setActiveRegionalTab('North Luzon');
+      setActiveRegionalTab(DEFAULT_REGIONAL_TAB);
       setHoveredCategory(null);
       setArtistViewMode('carousel');
       setCurrentIndex(0);
@@ -589,7 +612,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
       if (artistScatterTimerRef.current) clearTimeout(artistScatterTimerRef.current);
       setSequencePhase('idle');
       setSelectedCategory(null);
-      setActiveRegionalTab('North Luzon');
+      setActiveRegionalTab(DEFAULT_REGIONAL_TAB);
       setHoveredCategory(null);
       setArtistViewMode('carousel');
       setCategoryMobileIndex(0);
@@ -620,7 +643,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
     setIsArtistCardsScattered(false);
     setSelectedCategory(category);
     if (category === 'Regional & Indie Standouts') {
-      setActiveRegionalTab('North Luzon');
+      setActiveRegionalTab(DEFAULT_REGIONAL_TAB);
     }
     setHoveredCategory(null);
     setArtistViewMode('carousel');
@@ -630,7 +653,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
   const handleBackToCategories = () => {
     setIsArtistCardsScattered(false);
     setSelectedCategory(null);
-    setActiveRegionalTab('North Luzon');
+    setActiveRegionalTab(DEFAULT_REGIONAL_TAB);
     setArtistViewMode('carousel');
     setCurrentIndex(0);
   };
@@ -807,13 +830,13 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                 ALL CATEGORIES
               </button>
 
-              {!scheduledReleaseDate && (
+              {!scheduledReleaseDate && !isRegionalTabLocked && (
                 <button
                   type="button"
                   onClick={() => setArtistViewMode((prev) => (prev === 'carousel' ? 'grid' : 'carousel'))}
                   className="px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase transition-all duration-300 cursor-pointer border bg-white/10 hover:bg-white text-white hover:text-slate-950 border-white/30 whitespace-nowrap"
                 >
-                  {artistViewMode === 'carousel' ? `VIEW ALL ${cards.length}` : 'CARD STACK'}
+                  {artistViewMode === 'carousel' ? viewAllButtonLabel : 'CARD STACK'}
                 </button>
               )}
 
@@ -851,6 +874,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
               >
                 {REGIONAL_TABS.map((region) => {
                   const isActiveRegion = activeRegionalTab === region;
+                  const isRegionLocked = LOCKED_REGIONAL_TABS.has(region);
                   return (
                     <button
                       key={region}
@@ -858,13 +882,16 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                       role="tab"
                       aria-selected={isActiveRegion}
                       onClick={() => handleRegionalTabSelect(region)}
-                      className={`px-1.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[clamp(8.5px,2.5vw,10.5px)] sm:text-xs tracking-[0.02em] sm:tracking-wider uppercase transition-all duration-200 cursor-pointer border whitespace-nowrap shrink-0 ${
+                      className={`inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[clamp(8.5px,2.5vw,10.5px)] sm:text-xs tracking-[0.02em] sm:tracking-wider uppercase transition-all duration-200 cursor-pointer border whitespace-nowrap shrink-0 ${
                         isActiveRegion
                           ? 'bg-orange-500 text-white border-orange-400 shadow-[0_0_16px_rgba(249,115,22,0.55)] font-bold'
                           : 'bg-white/10 hover:bg-white/20 text-white/80 hover:text-white border-white/20 font-semibold'
                       }`}
                     >
-                      {region}
+                      {isRegionLocked && (
+                        <Lock className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 opacity-90" aria-hidden="true" />
+                      )}
+                      <span>{region}</span>
                     </button>
                   );
                 })}
@@ -1111,6 +1138,42 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                 </button>
               </div>
             </motion.div>
+          ) : isRegionalTabLocked ? (
+            /* Locked Card State for Regional Tabs (keeps tabs clickable while withholding cards) */
+            <motion.div
+              key={`locked-region-card-${activeRegionalTab}`}
+              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: -12 }}
+              transition={{ duration: 0.35, ease: 'easeOut' }}
+              className="w-full flex items-center justify-center px-4"
+            >
+              <div className="relative w-full max-w-[380px] sm:max-w-[420px] min-h-[380px] sm:min-h-[410px] rounded-[28px] overflow-hidden border border-white/25 bg-neutral-950/85 backdrop-blur-2xl shadow-[0_28px_70px_rgba(0,0,0,0.8)] p-7 sm:p-9 flex flex-col items-center justify-center gap-6 text-center">
+                <div className="w-16 h-16 rounded-full bg-orange-500/15 border border-orange-400/40 flex items-center justify-center shadow-[0_0_28px_rgba(249,115,22,0.28)]">
+                  <Lock className="w-7 h-7 text-orange-400 stroke-[2.25]" aria-hidden="true" />
+                </div>
+
+                <div className="flex flex-col items-center gap-2.5">
+                  <p className="text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-orange-400">
+                    {activeRegionalTab}
+                  </p>
+                  <h3 className="text-2xl sm:text-3xl font-black font-display tracking-tight text-white drop-shadow-md">
+                    Locked for Now
+                  </h3>
+                  <p className="text-xs sm:text-sm text-white/75 max-w-[280px] leading-relaxed">
+                    The artist cards for {activeRegionalTab} are temporarily locked and will be available soon.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleBackToCategories}
+                  className="px-8 py-3.5 rounded-full font-extrabold text-xs sm:text-sm tracking-wider uppercase bg-white hover:bg-[#c2410c] text-[#c2410c] hover:text-white border border-white hover:border-[#c2410c] shadow-[0_10px_25px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_30px_rgba(194,65,12,0.45)] transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
+                >
+                  BACK TO CATEGORIES
+                </button>
+              </div>
+            </motion.div>
           ) : artistViewMode === 'grid' ? (
             /* Full Grid View for Selected Category / Region */
             <motion.div
@@ -1123,7 +1186,8 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
             >
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
                 {cards.map((card, idx) => {
-                  const rankLabel = `TOP ${String(idx + 1).padStart(2, '0')}`;
+                  const displayRank = card.rankNumber ?? idx + 1;
+                  const rankLabel = `TOP ${String(displayRank).padStart(2, '0')}`;
                   return (
                     <button
                       key={`${selectedCategory}-${activeRegionalTab}-grid-${idx}`}
@@ -1133,37 +1197,46 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                         setCurrentIndex(idx);
                         setArtistViewMode('carousel');
                       }}
-                      className="group relative h-[220px] sm:h-[245px] rounded-2xl overflow-hidden border border-white/20 hover:border-orange-400 bg-neutral-900 shadow-lg flex flex-col justify-between text-left transition-all duration-300 hover:-translate-y-1 cursor-pointer"
+                      aria-label={`${card.artist} #${displayRank}`}
+                      className={`group relative ${
+                        card.isPosterCard ? 'aspect-[4/5] w-full' : 'h-[220px] sm:h-[245px]'
+                      } rounded-2xl overflow-hidden border border-white/20 hover:border-orange-400 bg-neutral-900 shadow-lg flex flex-col justify-between text-left transition-all duration-300 hover:-translate-y-1 cursor-pointer`}
                     >
                       <div className="absolute inset-0">
                         <img
                           src={card.image}
-                          alt={card.artist}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          alt={`${card.artist} #${displayRank}`}
+                          className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-black/20" />
-                      </div>
-
-                      <div className="relative z-10 p-2.5 flex items-center justify-between gap-1.5">
-                        <span className="px-2 py-0.5 rounded-full bg-orange-500/90 text-[10px] font-extrabold text-white tracking-wider">
-                          {rankLabel}
-                        </span>
-                        {card.streams && (
-                          <span className="px-2 py-0.5 rounded-full bg-black/60 text-[10px] font-semibold text-white/80">
-                            {card.streams}
-                          </span>
+                        {!card.isPosterCard && (
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-black/20" />
                         )}
                       </div>
 
-                      <div className="relative z-10 p-3 flex flex-col gap-0.5">
-                        <span className="text-[10px] font-bold text-orange-400 uppercase tracking-wider truncate">
-                          {card.artist}
-                        </span>
-                        <h4 className="text-sm font-black text-white font-display leading-tight truncate">
-                          {card.title}
-                        </h4>
-                        <span className="text-[10px] text-white/65 truncate">{card.genre}</span>
-                      </div>
+                      {!card.isPosterCard && (
+                        <>
+                          <div className="relative z-10 p-2.5 flex items-center justify-between gap-1.5">
+                            <span className="px-2 py-0.5 rounded-full bg-orange-500/90 text-[10px] font-extrabold text-white tracking-wider">
+                              {rankLabel}
+                            </span>
+                            {card.streams && (
+                              <span className="px-2 py-0.5 rounded-full bg-black/60 text-[10px] font-semibold text-white/80">
+                                {card.streams}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="relative z-10 p-3 flex flex-col gap-0.5">
+                            <span className="text-[10px] font-bold text-orange-400 uppercase tracking-wider truncate">
+                              {card.artist}
+                            </span>
+                            <h4 className="text-sm font-black text-white font-display leading-tight truncate">
+                              {card.title}
+                            </h4>
+                            <span className="text-[10px] text-white/65 truncate">{card.genre}</span>
+                          </div>
+                        </>
+                      )}
                     </button>
                   );
                 })}
@@ -1195,10 +1268,10 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
               {/* 3D Cover Flow Carousel Stack */}
               <div
                 className="relative z-10 flex items-center justify-center w-full"
-                style={{ height: Math.ceil(carouselCardHeight * 1.04) + (isSmScreen ? 32 : 40) }}
+                style={{ height: Math.ceil(activeCarouselCardHeight * 1.04) + (isSmScreen ? 32 : 40) }}
               >
                 {cards.map((card, idx) => {
-                  // Shortest cyclic offset calculation on a 25-card loop
+                  // Shortest cyclic offset calculation on the card loop
                   let offset = ((idx - currentIndex) % cards.length + cards.length) % cards.length;
                   if (offset > Math.floor(cards.length / 2)) {
                     offset -= cards.length;
@@ -1249,8 +1322,8 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                     ? targetOpacity
                     : (absOffset <= 4 ? 1 - absOffset * 0.14 : 0);
 
-                  // Sequential rank badge matching the array index (0 -> TOP 01 to N)
-                  const rankLabel = `TOP ${String(idx + 1).padStart(2, '0')}`;
+                  const displayRank = card.rankNumber ?? idx + 1;
+                  const rankLabel = `TOP ${String(displayRank).padStart(2, '0')}`;
 
                   return (
                     <div
@@ -1260,8 +1333,8 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                         isArtistCardsScattered ? 'cursor-pointer pointer-events-auto' : 'pointer-events-none'
                       }`}
                       style={{
-                        width: carouselCardWidth,
-                        height: carouselCardHeight,
+                        width: activeCarouselCardWidth,
+                        height: activeCarouselCardHeight,
                         transform: `translateX(${currentTranslateX}px) scale(${currentScale}) rotate(${currentRotate}deg)`,
                         zIndex,
                         opacity: currentOpacity
@@ -1271,42 +1344,48 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                       <div className="absolute inset-0 w-full h-full">
                         <img
                           src={card.image}
-                          alt={card.artist}
-                          className={`w-full h-full object-cover transition-all duration-700 ${
+                          alt={`${card.artist} #${displayRank}`}
+                          className={`w-full h-full object-cover object-center transition-all duration-700 ${
                             isCenter ? 'blur-0' : absOffset === 1 ? 'blur-[1px]' : 'blur-[2px]'
                           }`}
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/20" />
+                        {!card.isPosterCard && (
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/20" />
+                        )}
                       </div>
 
-                      {/* Top Badge (Artist Name & Permanent Rank Number TOP 01 to TOP 25) */}
-                      <div className="relative z-10 p-2.5 sm:p-5 flex items-center justify-between gap-1">
-                        <span className="px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-black/45 backdrop-blur-md text-[9.5px] sm:text-xs font-bold text-white tracking-wider border border-white/20 truncate max-w-[92px] sm:max-w-[140px]">
-                          {card.artist}
-                        </span>
-                        <span className="px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-orange-500/90 backdrop-blur-md text-[9px] sm:text-[11px] font-extrabold text-white tracking-wider shadow-lg shadow-orange-500/30 shrink-0">
-                          {rankLabel}
-                        </span>
-                      </div>
-
-                      {/* Bottom Details Section */}
-                      <div className="relative z-10 p-3 sm:p-5 flex flex-col gap-0.5 sm:gap-1">
-                        <div className="flex items-center justify-between text-[8.5px] sm:text-[11px] font-bold text-orange-400 uppercase tracking-wider gap-1">
-                          <span className="truncate">{card.genre}</span>
-                          {card.streams && (
-                            <span className="text-white/60 shrink-0">
-                              {card.streams}
-                              <span className="hidden sm:inline"> Streams</span>
+                      {!card.isPosterCard && (
+                        <>
+                          {/* Top Badge (Artist Name & Permanent Rank Number) */}
+                          <div className="relative z-10 p-2.5 sm:p-5 flex items-center justify-between gap-1">
+                            <span className="px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-black/45 backdrop-blur-md text-[9.5px] sm:text-xs font-bold text-white tracking-wider border border-white/20 truncate max-w-[92px] sm:max-w-[140px]">
+                              {card.artist}
                             </span>
-                          )}
-                        </div>
-                        <h3 className="text-sm sm:text-2xl font-black text-white font-display leading-tight drop-shadow-md truncate">
-                          {card.title}
-                        </h3>
-                        <p className="text-[9.5px] sm:text-xs text-white/80 line-clamp-2 mt-0.5 sm:mt-1 italic font-normal leading-snug sm:leading-relaxed">
-                          "{card.tagline}"
-                        </p>
-                      </div>
+                            <span className="px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-orange-500/90 backdrop-blur-md text-[9px] sm:text-[11px] font-extrabold text-white tracking-wider shadow-lg shadow-orange-500/30 shrink-0">
+                              {rankLabel}
+                            </span>
+                          </div>
+
+                          {/* Bottom Details Section */}
+                          <div className="relative z-10 p-3 sm:p-5 flex flex-col gap-0.5 sm:gap-1">
+                            <div className="flex items-center justify-between text-[8.5px] sm:text-[11px] font-bold text-orange-400 uppercase tracking-wider gap-1">
+                              <span className="truncate">{card.genre}</span>
+                              {card.streams && (
+                                <span className="text-white/60 shrink-0">
+                                  {card.streams}
+                                  <span className="hidden sm:inline"> Streams</span>
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="text-sm sm:text-2xl font-black text-white font-display leading-tight drop-shadow-md truncate">
+                              {card.title}
+                            </h3>
+                            <p className="text-[9.5px] sm:text-xs text-white/80 line-clamp-2 mt-0.5 sm:mt-1 italic font-normal leading-snug sm:leading-relaxed">
+                              "{card.tagline}"
+                            </p>
+                          </div>
+                        </>
+                      )}
                     </div>
                   );
                 })}
