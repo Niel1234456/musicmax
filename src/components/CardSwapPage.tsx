@@ -1149,10 +1149,6 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
               className="w-full flex items-center justify-center px-4"
             >
               <div className="relative w-full max-w-[380px] sm:max-w-[420px] min-h-[380px] sm:min-h-[410px] rounded-[28px] overflow-hidden border border-white/25 bg-neutral-950/85 backdrop-blur-2xl shadow-[0_28px_70px_rgba(0,0,0,0.8)] p-7 sm:p-9 flex flex-col items-center justify-center gap-6 text-center">
-                <div className="w-16 h-16 rounded-full bg-orange-500/15 border border-orange-400/40 flex items-center justify-center shadow-[0_0_28px_rgba(249,115,22,0.28)]">
-                  <Lock className="w-7 h-7 text-orange-400 stroke-[2.25]" aria-hidden="true" />
-                </div>
-
                 <div className="flex flex-col items-center gap-2.5">
                   <p className="text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-orange-400">
                     {activeRegionalTab}
