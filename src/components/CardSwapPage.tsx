@@ -90,6 +90,7 @@ type RegionalTabId = (typeof REGIONAL_TABS)[number];
 
 const DEFAULT_REGIONAL_TAB: RegionalTabId = 'North Luzon';
 const LOCKED_REGIONAL_TABS: ReadonlySet<RegionalTabId> = new Set([
+  'North Luzon',
   'South Luzon',
   'Visayas',
   'Mindanao'
