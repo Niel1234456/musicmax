@@ -1,8 +1,14 @@
 import nodemailer from 'nodemailer';
 import {
   getDatabaseConfigIssue,
+  getDatabaseMode,
   isDatabaseConfigured,
 } from '../db/index.ts';
+import {
+  getSupabaseRestConfig,
+  insertWinnerViaSupabaseRest,
+  markWinnerNotificationSentViaSupabaseRest,
+} from '../db/supabaseRest.ts';
 import {
   markWinnerNotificationSent,
   recordWinnerClaim,
@@ -53,6 +59,13 @@ export function describeDatabaseError(err: unknown): string {
       ? String((root as { message?: unknown }).message || '')
       : '';
 
+  if (
+    message.includes('Supabase RLS') ||
+    message.includes('Invalid Supabase API key') ||
+    message.includes('was not found in Supabase')
+  ) {
+    return message;
+  }
   if (code === '42P01' || message.includes('relation "winners" does not exist')) {
     return 'The "winners" table was not found in Supabase. Please run the CREATE TABLE SQL in Supabase SQL Editor.';
   }
@@ -63,10 +76,10 @@ export function describeDatabaseError(err: unknown): string {
     return 'Could not reach the Supabase host over IPv6. Use the Session pooler or Transaction pooler URI from Supabase -> Connect.';
   }
   if (code === 'ENOTFOUND') {
-    return 'Database hostname could not be resolved. Please verify your Supabase DATABASE_URL.';
+    return 'Database hostname could not be resolved. Please verify your Supabase connection settings.';
   }
   if (code === 'ETIMEDOUT' || message.toLowerCase().includes('timeout')) {
-    return 'Timed out connecting to Supabase. Please use the Session pooler or Transaction pooler URI from Supabase -> Connect.';
+    return 'Timed out connecting to Supabase. Please verify your Supabase connection settings.';
   }
   if (message.toLowerCase().includes('certificate')) {
     return 'Database SSL handshake failed. Please verify your Supabase connection string.';
@@ -253,38 +266,55 @@ export async function processWinnerClaim(
     };
   }
 
+  const dbMode = getDatabaseMode();
   const dbConfigured = isDatabaseConfigured();
   const smtpConfigured = isSmtpConfigured();
 
   if (!dbConfigured && !smtpConfigured) {
     console.error(
-      'Reward claim rejected: neither database (DATABASE_URL / SQL_HOST) nor SMTP (SMTP_USER / SMTP_APP_PASSWORD) is configured.'
+      'Reward claim rejected: neither database nor SMTP is configured.'
     );
     return {
       status: 503,
       body: {
         error:
-          'Reward claims are not configured on this server yet. Set DATABASE_URL, SMTP_USER, and SMTP_APP_PASSWORD in environment variables.',
+          'Reward claims are not configured on this server yet. Set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY) and SMTP settings in environment variables.',
       },
     };
   }
 
   let winnerId: number | null = null;
   let storedInDatabase = false;
+  const supabaseRestConfig =
+    dbMode === 'supabase_rest' ? getSupabaseRestConfig() : null;
 
   if (dbConfigured) {
     try {
-      const winnerRecord = await recordWinnerClaim({
-        userId: null,
-        email: rawEmail,
-        categoryKey,
-        weekNumber,
-        weekLabel,
-        score,
-        totalQuestions,
-      });
-      winnerId = winnerRecord.id;
-      storedInDatabase = true;
+      if (supabaseRestConfig) {
+        const inserted = await insertWinnerViaSupabaseRest(supabaseRestConfig, {
+          userId: null,
+          email: rawEmail,
+          categoryKey,
+          weekNumber,
+          weekLabel,
+          score,
+          totalQuestions,
+        });
+        winnerId = inserted.id;
+        storedInDatabase = true;
+      } else {
+        const winnerRecord = await recordWinnerClaim({
+          userId: null,
+          email: rawEmail,
+          categoryKey,
+          weekNumber,
+          weekLabel,
+          score,
+          totalQuestions,
+        });
+        winnerId = winnerRecord.id;
+        storedInDatabase = true;
+      }
     } catch (dbErr) {
       return {
         status: 500,
@@ -312,7 +342,14 @@ export async function processWinnerClaim(
 
       if (notificationSent && winnerId !== null) {
         try {
-          await markWinnerNotificationSent(winnerId);
+          if (supabaseRestConfig) {
+            await markWinnerNotificationSentViaSupabaseRest(
+              supabaseRestConfig,
+              winnerId
+            );
+          } else {
+            await markWinnerNotificationSent(winnerId);
+          }
         } catch (markErr) {
           console.error('Failed to mark winner notification sent:', markErr);
         }

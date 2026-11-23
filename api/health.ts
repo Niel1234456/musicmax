@@ -6,6 +6,10 @@ import {
   isDatabaseConfigured,
 } from '../src/db/index.ts';
 import {
+  getSupabaseRestConfig,
+  probeSupabaseRestHealth,
+} from '../src/db/supabaseRest.ts';
+import {
   describeDatabaseError,
   isSmtpConfigured,
 } from '../src/server/rewardService.ts';
@@ -30,20 +34,30 @@ export default async function handler(req: IncomingMessage, res: VercelResponse)
   let databaseErrorHint: string | null = databaseConfigIssue;
 
   if (databaseConfigured) {
-    try {
-      const pool = createPool();
-      const result = await pool.query<{ winners_table: string | null }>(
-        "SELECT to_regclass('public.winners') AS winners_table"
-      );
-      databaseConnected = true;
-      winnersTableExists = Boolean(result.rows[0]?.winners_table);
-      if (!winnersTableExists) {
-        databaseErrorHint =
-          'Connected to Supabase, but the "winners" table does not exist yet. Run the CREATE TABLE SQL in Supabase SQL Editor.';
+    if (databaseMode === 'supabase_rest') {
+      const restConfig = getSupabaseRestConfig();
+      if (restConfig) {
+        const probe = await probeSupabaseRestHealth(restConfig);
+        databaseConnected = probe.connected;
+        winnersTableExists = probe.winnersTableExists;
+        databaseErrorHint = probe.errorHint;
       }
-    } catch (err) {
-      console.error('Health check DB probe failed:', err);
-      databaseErrorHint = describeDatabaseError(err);
+    } else {
+      try {
+        const pool = createPool();
+        const result = await pool.query<{ winners_table: string | null }>(
+          "SELECT to_regclass('public.winners') AS winners_table"
+        );
+        databaseConnected = true;
+        winnersTableExists = Boolean(result.rows[0]?.winners_table);
+        if (!winnersTableExists) {
+          databaseErrorHint =
+            'Connected to Supabase, but the "winners" table does not exist yet. Run the CREATE TABLE SQL in Supabase SQL Editor.';
+        }
+      } catch (err) {
+        console.error('Health check DB probe failed:', err);
+        databaseErrorHint = describeDatabaseError(err);
+      }
     }
   }
 

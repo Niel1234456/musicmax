@@ -1,6 +1,10 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool, type PoolConfig } from 'pg';
 import * as schema from './schema.ts';
+import {
+  getSupabaseRestConfig,
+  getSupabaseRestConfigIssue,
+} from './supabaseRest.ts';
 
 declare global {
   var _postgresPool: Pool | undefined;
@@ -11,25 +15,36 @@ export function getCleanDatabaseUrl(): string {
   return raw.replace(/^["']|["']$/g, '').trim();
 }
 
-export function getDatabaseMode(): 'cloudsql' | 'database_url' | 'none' {
+export function getDatabaseMode():
+  | 'cloudsql'
+  | 'supabase_rest'
+  | 'database_url'
+  | 'none' {
   const hasCloudSqlConfig = Boolean(
     process.env.SQL_HOST?.trim() &&
       process.env.SQL_USER?.trim() &&
       process.env.SQL_DB_NAME?.trim()
   );
   if (hasCloudSqlConfig) return 'cloudsql';
+  if (getSupabaseRestConfig() || getSupabaseRestConfigIssue()) {
+    return 'supabase_rest';
+  }
   if (getCleanDatabaseUrl()) return 'database_url';
   return 'none';
 }
 
 export function getDatabaseConfigIssue(): string | null {
-  if (getDatabaseMode() !== 'database_url') return null;
+  const mode = getDatabaseMode();
+  if (mode === 'supabase_rest') {
+    return getSupabaseRestConfigIssue();
+  }
+  if (mode !== 'database_url') return null;
 
   const databaseUrl = getCleanDatabaseUrl();
   if (!databaseUrl) return null;
 
   if (/^https?:\/\//i.test(databaseUrl)) {
-    return 'DATABASE_URL is an HTTPS URL instead of a PostgreSQL connection string. Copy the postgresql:// URI from Supabase -> Connect -> Session pooler (or Transaction pooler).';
+    return 'DATABASE_URL is an HTTPS URL. Either add SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY), or set DATABASE_URL to a postgresql:// connection string.';
   }
 
   if (!/^postgres(ql)?:\/\//i.test(databaseUrl)) {
@@ -41,6 +56,32 @@ export function getDatabaseConfigIssue(): string | null {
 
 export function isDatabaseConfigured(): boolean {
   return getDatabaseMode() !== 'none' && !getDatabaseConfigIssue();
+}
+
+function normalizeDatabaseUrl(databaseUrl: string): string {
+  const schemeIdx = databaseUrl.indexOf('://');
+  if (schemeIdx === -1) return databaseUrl;
+
+  const prefix = databaseUrl.slice(0, schemeIdx + 3);
+  const rest = databaseUrl.slice(schemeIdx + 3);
+  const pathStart = rest.search(/[/?#]/);
+  const authority = pathStart === -1 ? rest : rest.slice(0, pathStart);
+  const suffix = pathStart === -1 ? '' : rest.slice(pathStart);
+
+  const lastAt = authority.lastIndexOf('@');
+  if (lastAt === -1) return databaseUrl;
+
+  const userInfo = authority.slice(0, lastAt);
+  const hostPart = authority.slice(lastAt + 1);
+  const colonIdx = userInfo.indexOf(':');
+  if (colonIdx === -1) return databaseUrl;
+
+  const user = userInfo.slice(0, colonIdx);
+  const password = userInfo.slice(colonIdx + 1);
+  if (!password.includes('@')) return databaseUrl;
+
+  const safePassword = password.replace(/@/g, '%40');
+  return `${prefix}${user}:${safePassword}@${hostPart}${suffix}`;
 }
 
 function buildPoolConfig(): PoolConfig {
@@ -63,11 +104,13 @@ function buildPoolConfig(): PoolConfig {
   }
 
   const databaseUrl = getCleanDatabaseUrl();
-  if (databaseUrl && !getDatabaseConfigIssue()) {
+  if (databaseUrl && getDatabaseMode() === 'database_url' && !getDatabaseConfigIssue()) {
+    const normalizedUrl = normalizeDatabaseUrl(databaseUrl);
     const isLocal =
-      databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');
+      normalizedUrl.includes('localhost') ||
+      normalizedUrl.includes('127.0.0.1');
     return {
-      connectionString: databaseUrl,
+      connectionString: normalizedUrl,
       ssl: isLocal ? false : { rejectUnauthorized: false },
       max: maxConnections,
       idleTimeoutMillis: 10000,

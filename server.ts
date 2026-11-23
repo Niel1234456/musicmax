@@ -8,6 +8,11 @@ import {
   getDatabaseMode,
   isDatabaseConfigured,
 } from './src/db/index.ts';
+import {
+  getSupabaseRestConfig,
+  listWinnersViaSupabaseRest,
+  probeSupabaseRestHealth,
+} from './src/db/supabaseRest.ts';
 import { getOrCreateUser } from './src/db/users.ts';
 import { listWinnerClaims } from './src/db/winners.ts';
 import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
@@ -34,20 +39,30 @@ async function startServer() {
     let databaseErrorHint: string | null = databaseConfigIssue;
 
     if (databaseConfigured) {
-      try {
-        const pool = createPool();
-        const result = await pool.query<{ winners_table: string | null }>(
-          "SELECT to_regclass('public.winners') AS winners_table"
-        );
-        databaseConnected = true;
-        winnersTableExists = Boolean(result.rows[0]?.winners_table);
-        if (!winnersTableExists) {
-          databaseErrorHint =
-            'Connected to database, but the "winners" table does not exist yet.';
+      if (databaseMode === 'supabase_rest') {
+        const restConfig = getSupabaseRestConfig();
+        if (restConfig) {
+          const probe = await probeSupabaseRestHealth(restConfig);
+          databaseConnected = probe.connected;
+          winnersTableExists = probe.winnersTableExists;
+          databaseErrorHint = probe.errorHint;
         }
-      } catch (err) {
-        console.error('Health check DB probe failed:', err);
-        databaseErrorHint = describeDatabaseError(err);
+      } else {
+        try {
+          const pool = createPool();
+          const result = await pool.query<{ winners_table: string | null }>(
+            "SELECT to_regclass('public.winners') AS winners_table"
+          );
+          databaseConnected = true;
+          winnersTableExists = Boolean(result.rows[0]?.winners_table);
+          if (!winnersTableExists) {
+            databaseErrorHint =
+              'Connected to database, but the "winners" table does not exist yet.';
+          }
+        } catch (err) {
+          console.error('Health check DB probe failed:', err);
+          databaseErrorHint = describeDatabaseError(err);
+        }
       }
     }
 
@@ -87,6 +102,14 @@ async function startServer() {
         return res.status(503).json({
           error: 'Database is not configured on this server.',
         });
+      }
+      if (getDatabaseMode() === 'supabase_rest') {
+        const restConfig = getSupabaseRestConfig();
+        if (!restConfig) {
+          return res.status(503).json({ error: 'Supabase REST is not configured.' });
+        }
+        const rows = await listWinnersViaSupabaseRest(restConfig);
+        return res.json(rows);
       }
       if (req.user?.uid) {
         await getOrCreateUser(req.user.uid, req.user.email || '');
