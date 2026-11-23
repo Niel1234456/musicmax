@@ -52,10 +52,6 @@ interface CategoryReleaseSchedule {
 }
 
 const CATEGORY_RELEASE_DATES: Partial<Record<CategoryId, CategoryReleaseSchedule>> = {
-  'Regional & Indie Standouts': {
-    label: 'November 23, 2026',
-    unlockMs: new Date(2026, 10, 23, 0, 0, 0, 0).getTime(),
-  },
   'Established Touring Artists': {
     label: 'December 11, 2026',
     unlockMs: new Date(2026, 11, 11, 0, 0, 0, 0).getTime(),
@@ -90,7 +86,6 @@ type RegionalTabId = (typeof REGIONAL_TABS)[number];
 
 const DEFAULT_REGIONAL_TAB: RegionalTabId = 'North Luzon';
 const LOCKED_REGIONAL_TABS: ReadonlySet<RegionalTabId> = new Set([
-  'North Luzon',
   'South Luzon',
   'Visayas',
   'Mindanao'
