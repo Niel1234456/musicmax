@@ -247,7 +247,7 @@ export const PhilippineMapPage: React.FC<PhilippineMapPageProps> = ({
   isEmbedded = false,
   isActivePage = false,
 }) => {
-  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || 'AIzaSyCu-3JxVWKptDGSYWTnV8cH4c-6xOhATY0';
+  const apiKey = import.meta.env.GOOGLE_MAPS_API_KEY || '';
 
   // Selected artist filter ('ALL' or specific artist id like 'bini', 'sb19')
   const [selectedArtistId, setSelectedArtistId] = useState<string>('ALL');
