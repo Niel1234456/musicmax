@@ -1,21 +1,67 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { Pool } from 'pg';
+import { Pool, type PoolConfig } from 'pg';
 import * as schema from './schema.ts';
 
 declare global {
   var _postgresPool: Pool | undefined;
 }
 
+export function getDatabaseMode(): 'cloudsql' | 'database_url' | 'none' {
+  const hasCloudSqlConfig = Boolean(
+    process.env.SQL_HOST?.trim() &&
+      process.env.SQL_USER?.trim() &&
+      process.env.SQL_DB_NAME?.trim()
+  );
+  if (hasCloudSqlConfig) return 'cloudsql';
+  if (process.env.DATABASE_URL?.trim()) return 'database_url';
+  return 'none';
+}
+
+export function isDatabaseConfigured(): boolean {
+  return getDatabaseMode() !== 'none';
+}
+
+function buildPoolConfig(): PoolConfig {
+  const sqlHost = process.env.SQL_HOST?.trim();
+  const sqlUser = process.env.SQL_USER?.trim();
+  const sqlPassword = process.env.SQL_PASSWORD;
+  const sqlDbName = process.env.SQL_DB_NAME?.trim();
+  const maxConnections = process.env.VERCEL ? 3 : 10;
+
+  if (sqlHost && sqlUser && sqlDbName) {
+    return {
+      host: sqlHost,
+      user: sqlUser,
+      password: sqlPassword,
+      database: sqlDbName,
+      max: maxConnections,
+      idleTimeoutMillis: 10000,
+      connectionTimeoutMillis: 15000,
+    };
+  }
+
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  if (databaseUrl) {
+    const isLocal =
+      databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');
+    return {
+      connectionString: databaseUrl,
+      ssl: isLocal ? false : { rejectUnauthorized: false },
+      max: maxConnections,
+      idleTimeoutMillis: 10000,
+      connectionTimeoutMillis: 15000,
+    };
+  }
+
+  return {
+    max: 1,
+    connectionTimeoutMillis: 5000,
+  };
+}
+
 export const createPool = () => {
   if (!global._postgresPool) {
-    global._postgresPool = new Pool({
-      host: process.env.SQL_HOST,
-      user: process.env.SQL_USER,
-      password: process.env.SQL_PASSWORD,
-      database: process.env.SQL_DB_NAME,
-      max: 10,
-      connectionTimeoutMillis: 15000,
-    });
+    global._postgresPool = new Pool(buildPoolConfig());
 
     global._postgresPool.on('error', (err) => {
       console.error('Unexpected error on idle SQL pool client:', err);

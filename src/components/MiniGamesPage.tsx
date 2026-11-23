@@ -761,7 +761,9 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
         setEmailError(
           typeof data?.error === 'string' && data.error
             ? data.error
-            : 'Unable to submit your claim right now. Please try again.'
+            : response.status === 404
+              ? 'Reward endpoint (/api/claim-reward) was not found on this deployment.'
+              : 'Unable to submit your claim right now. Please try again.'
         );
         return;
       }
@@ -1370,9 +1372,9 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
                   Outstanding!
                 </h3>
 
-                {/* Subtext description (custom text, not copied from image) */}
-                <p className="text-xs sm:text-[13px] text-slate-500 font-medium leading-relaxed max-w-[240px] mx-auto mb-4">
-                  You solved all 5 questions correctly! Enter your email to claim your challenge rewards.
+                {/* Subtext description */}
+                <p className="text-xs sm:text-[13px] text-slate-500 font-medium leading-relaxed max-w-[260px] mx-auto mb-4">
+                  Enter your email for a chance to get rewarded! Follow our social media pages for weekly winner announcements.
                 </p>
 
                 {/* Email Input Field & Orange Gradient Pill Button */}
@@ -1415,11 +1417,12 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
                 <h3 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight mt-1 mb-1">
                   Reward Claimed!
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed max-w-[240px] mx-auto mb-4">
-                  We've sent your reward confirmation to:
-                  <span className="block font-bold text-amber-600 mt-1 break-all bg-amber-50 py-1 px-2.5 rounded-lg border border-amber-200/80">
+                <p className="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed max-w-[260px] mx-auto mb-4">
+                  We've sent a confirmation to:
+                  <span className="block font-bold text-amber-600 mt-1 mb-2 break-all bg-amber-50 py-1 px-2.5 rounded-lg border border-amber-200/80">
                     {userEmail}
                   </span>
+                  Follow our social media pages for weekly winner announcements.
                 </p>
 
                 <button
