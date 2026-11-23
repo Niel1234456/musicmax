@@ -7,7 +7,6 @@ import {
 import {
   getSupabaseRestConfig,
   insertWinnerViaSupabaseRest,
-  markWinnerNotificationSentViaSupabaseRest,
 } from '../db/supabaseRest.ts';
 import {
   markWinnerNotificationSent,
@@ -60,8 +59,7 @@ export function describeDatabaseError(err: unknown): string {
       : '';
 
   if (
-    message.includes('Supabase RLS') ||
-    message.includes('Invalid Supabase API key') ||
+    message.includes('Supabase') ||
     message.includes('was not found in Supabase')
   ) {
     return message;
@@ -70,19 +68,19 @@ export function describeDatabaseError(err: unknown): string {
     return 'The "winners" table was not found in Supabase. Please run the CREATE TABLE SQL in Supabase SQL Editor.';
   }
   if (code === '28P01' || message.toLowerCase().includes('password authentication failed')) {
-    return 'Database authentication failed. Please check the password in your Supabase DATABASE_URL.';
+    return 'Database authentication failed. Please check your database credentials.';
   }
   if (code === 'ENETUNREACH' || code === 'EHOSTUNREACH') {
-    return 'Could not reach the Supabase host over IPv6. Use the Session pooler or Transaction pooler URI from Supabase -> Connect.';
+    return 'Could not reach the database host.';
   }
   if (code === 'ENOTFOUND') {
-    return 'Database hostname could not be resolved. Please verify your Supabase connection settings.';
+    return 'Database hostname could not be resolved.';
   }
   if (code === 'ETIMEDOUT' || message.toLowerCase().includes('timeout')) {
-    return 'Timed out connecting to Supabase. Please verify your Supabase connection settings.';
+    return 'Timed out connecting to the database.';
   }
   if (message.toLowerCase().includes('certificate')) {
-    return 'Database SSL handshake failed. Please verify your Supabase connection string.';
+    return 'Database SSL handshake failed.';
   }
   return 'Unable to record winner claim in the database right now. Please try again.';
 }
@@ -278,7 +276,7 @@ export async function processWinnerClaim(
       status: 503,
       body: {
         error:
-          'Reward claims are not configured on this server yet. Set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY) and SMTP settings in environment variables.',
+          'Reward claims are not configured on this server yet. Set SUPABASE_URL, SUPABASE_ANON_KEY, and SMTP settings in environment variables.',
       },
     };
   }
@@ -340,16 +338,9 @@ export async function processWinnerClaim(
       notificationSent = emailResult.adminNotified;
       winnerAutoReplied = emailResult.winnerAutoReplied;
 
-      if (notificationSent && winnerId !== null) {
+      if (notificationSent && winnerId !== null && !supabaseRestConfig) {
         try {
-          if (supabaseRestConfig) {
-            await markWinnerNotificationSentViaSupabaseRest(
-              supabaseRestConfig,
-              winnerId
-            );
-          } else {
-            await markWinnerNotificationSent(winnerId);
-          }
+          await markWinnerNotificationSent(winnerId);
         } catch (markErr) {
           console.error('Failed to mark winner notification sent:', markErr);
         }

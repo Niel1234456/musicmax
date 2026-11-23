@@ -52,7 +52,7 @@ export default async function handler(req: IncomingMessage, res: VercelResponse)
         winnersTableExists = Boolean(result.rows[0]?.winners_table);
         if (!winnersTableExists) {
           databaseErrorHint =
-            'Connected to Supabase, but the "winners" table does not exist yet. Run the CREATE TABLE SQL in Supabase SQL Editor.';
+            'Connected to database, but the "winners" table does not exist yet.';
         }
       } catch (err) {
         console.error('Health check DB probe failed:', err);

@@ -10,7 +10,6 @@ import {
 } from './src/db/index.ts';
 import {
   getSupabaseRestConfig,
-  listWinnersViaSupabaseRest,
   probeSupabaseRestHealth,
 } from './src/db/supabaseRest.ts';
 import { getOrCreateUser } from './src/db/users.ts';
@@ -104,12 +103,10 @@ async function startServer() {
         });
       }
       if (getDatabaseMode() === 'supabase_rest') {
-        const restConfig = getSupabaseRestConfig();
-        if (!restConfig) {
-          return res.status(503).json({ error: 'Supabase REST is not configured.' });
-        }
-        const rows = await listWinnersViaSupabaseRest(restConfig);
-        return res.json(rows);
+        return res.status(501).json({
+          error:
+            'Listing winners via REST is disabled when using SUPABASE_ANON_KEY with RLS. View recorded winners in Supabase Table Editor.',
+        });
       }
       if (req.user?.uid) {
         await getOrCreateUser(req.user.uid, req.user.email || '');

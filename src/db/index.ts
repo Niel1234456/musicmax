@@ -44,7 +44,7 @@ export function getDatabaseConfigIssue(): string | null {
   if (!databaseUrl) return null;
 
   if (/^https?:\/\//i.test(databaseUrl)) {
-    return 'DATABASE_URL is an HTTPS URL. Either add SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY), or set DATABASE_URL to a postgresql:// connection string.';
+    return 'DATABASE_URL is an HTTPS URL. Set SUPABASE_URL + SUPABASE_ANON_KEY instead.';
   }
 
   if (!/^postgres(ql)?:\/\//i.test(databaseUrl)) {

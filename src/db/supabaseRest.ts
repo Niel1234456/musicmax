@@ -2,8 +2,7 @@ import type { CreateWinnerInput } from './winners.ts';
 
 export interface SupabaseRestConfig {
   url: string;
-  key: string;
-  keyRole: 'service_role' | 'anon';
+  anonKey: string;
 }
 
 function cleanEnvValue(value: string | undefined): string {
@@ -35,17 +34,10 @@ export function getSupabaseRestConfig(): SupabaseRestConfig | null {
     return null;
   }
 
-  const serviceRoleKey = cleanEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
-  if (serviceRoleKey) {
-    return { url, key: serviceRoleKey, keyRole: 'service_role' };
-  }
-
   const anonKey = cleanEnvValue(process.env.SUPABASE_ANON_KEY);
-  if (anonKey) {
-    return { url, key: anonKey, keyRole: 'anon' };
-  }
+  if (!anonKey) return null;
 
-  return null;
+  return { url, anonKey };
 }
 
 export function getSupabaseRestConfigIssue(): string | null {
@@ -61,41 +53,12 @@ export function getSupabaseRestConfigIssue(): string | null {
     return 'SUPABASE_URL is not a valid URL.';
   }
 
-  const serviceRoleKey = cleanEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
   const anonKey = cleanEnvValue(process.env.SUPABASE_ANON_KEY);
-  if (!serviceRoleKey && !anonKey) {
-    return 'SUPABASE_URL is configured, but neither SUPABASE_SERVICE_ROLE_KEY nor SUPABASE_ANON_KEY is set.';
+  if (!anonKey) {
+    return 'SUPABASE_URL is configured, but SUPABASE_ANON_KEY is missing.';
   }
 
   return null;
-}
-
-function mapSupabaseRestError(status: number, bodyText: string): string {
-  let code = '';
-  let message = bodyText;
-  try {
-    const parsed = JSON.parse(bodyText) as { code?: string; message?: string };
-    code = parsed.code || '';
-    message = parsed.message || bodyText;
-  } catch {
-    // Plain text response
-  }
-
-  if (status === 401 || status === 403 || message.toLowerCase().includes('invalid api key')) {
-    return 'Invalid Supabase API key. Please check SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY.';
-  }
-  if (code === '42501' || message.toLowerCase().includes('row-level security')) {
-    return 'Supabase RLS blocked saving to "winners". Use SUPABASE_SERVICE_ROLE_KEY on the server, or add an INSERT RLS policy for anon on public.winners.';
-  }
-  if (
-    code === '42P01' ||
-    code === 'PGRST205' ||
-    message.includes('winners') && message.toLowerCase().includes('not')
-  ) {
-    return 'The "winners" table was not found in Supabase. Please run the CREATE TABLE SQL in Supabase SQL Editor.';
-  }
-
-  return 'Unable to save winner claim to Supabase right now. Please try again.';
 }
 
 function buildSupabaseHeaders(
@@ -103,31 +66,81 @@ function buildSupabaseHeaders(
   extraHeaders: Record<string, string> = {}
 ): Record<string, string> {
   const headers: Record<string, string> = {
-    apikey: config.key,
+    apikey: config.anonKey,
     ...extraHeaders,
   };
 
-  // Legacy anon/service_role keys are JWTs (3 dot-separated segments) and use Bearer auth;
-  // newer sb_secret_/sb_publishable_ keys use the apikey header only.
-  if (config.key.split('.').length === 3) {
-    headers.Authorization = `Bearer ${config.key}`;
+  // Legacy anon keys are JWTs (3 dot-separated segments) and use Bearer auth;
+  // newer sb_publishable_ keys use the apikey header only.
+  if (config.anonKey.split('.').length === 3) {
+    headers.Authorization = `Bearer ${config.anonKey}`;
   }
 
   return headers;
+}
+
+function mapSupabaseRestError(status: number, bodyText: string): string {
+  let code = '';
+  let message = bodyText;
+  let hint = '';
+  try {
+    const parsed = JSON.parse(bodyText) as {
+      code?: string;
+      message?: string;
+      hint?: string;
+    };
+    code = parsed.code || '';
+    message = parsed.message || bodyText;
+    hint = parsed.hint || '';
+  } catch {
+    // Plain text response
+  }
+
+  const lowerMsg = message.toLowerCase();
+
+  if (code === '42501' && lowerMsg.includes('row-level security')) {
+    return 'Supabase RLS blocked saving to "winners". Run the INSERT RLS policy for anon on public.winners in Supabase SQL Editor.';
+  }
+
+  if (code === '42501' || lowerMsg.includes('permission denied')) {
+    return 'Supabase permission denied on "winners". Run GRANT INSERT ON TABLE public.winners TO anon; and sequence grants in Supabase SQL Editor.';
+  }
+
+  if (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    (lowerMsg.includes('winners') && lowerMsg.includes('not'))
+  ) {
+    return 'The "winners" table was not found in Supabase. Please run the CREATE TABLE SQL in Supabase SQL Editor.';
+  }
+
+  if (code === 'PGRST301' || lowerMsg.includes('jwt')) {
+    return `Supabase rejected SUPABASE_ANON_KEY (${code || status}: ${message}).`;
+  }
+
+  if (
+    status === 401 ||
+    status === 403 ||
+    lowerMsg.includes('invalid api key')
+  ) {
+    const detail = [code, message, hint].filter(Boolean).join(' - ');
+    return detail
+      ? `Supabase rejected SUPABASE_ANON_KEY (${status}: ${detail}).`
+      : `Invalid SUPABASE_ANON_KEY (HTTP ${status}). Verify SUPABASE_URL and SUPABASE_ANON_KEY in Vercel.`;
+  }
+
+  return 'Unable to save winner claim to Supabase right now. Please try again.';
 }
 
 export async function insertWinnerViaSupabaseRest(
   config: SupabaseRestConfig,
   input: CreateWinnerInput
 ): Promise<{ id: number | null }> {
-  const prefer =
-    config.keyRole === 'service_role' ? 'return=representation' : 'return=minimal';
-
   const response = await fetch(`${config.url}/rest/v1/winners`, {
     method: 'POST',
     headers: buildSupabaseHeaders(config, {
       'Content-Type': 'application/json',
-      Prefer: prefer,
+      Prefer: 'return=minimal',
     }),
     body: JSON.stringify({
       user_id: input.userId ?? null,
@@ -147,87 +160,7 @@ export async function insertWinnerViaSupabaseRest(
     throw new Error(mapSupabaseRestError(response.status, text));
   }
 
-  if (config.keyRole === 'service_role' && text) {
-    try {
-      const rows = JSON.parse(text) as Array<{ id?: number }>;
-      return { id: rows[0]?.id ?? null };
-    } catch {
-      return { id: null };
-    }
-  }
-
   return { id: null };
-}
-
-export async function markWinnerNotificationSentViaSupabaseRest(
-  config: SupabaseRestConfig,
-  winnerId: number
-): Promise<void> {
-  if (config.keyRole !== 'service_role') return;
-
-  const response = await fetch(
-    `${config.url}/rest/v1/winners?id=eq.${encodeURIComponent(String(winnerId))}`,
-    {
-      method: 'PATCH',
-      headers: buildSupabaseHeaders(config, {
-        'Content-Type': 'application/json',
-      }),
-      body: JSON.stringify({ notification_sent: true }),
-    }
-  );
-
-  if (!response.ok) {
-    const text = await response.text();
-    console.error('Supabase REST update notification_sent failed:', response.status, text);
-  }
-}
-
-export async function listWinnersViaSupabaseRest(config: SupabaseRestConfig) {
-  if (config.keyRole !== 'service_role') {
-    throw new Error(
-      'Reading recorded winners requires SUPABASE_SERVICE_ROLE_KEY (when RLS is enabled).'
-    );
-  }
-
-  const response = await fetch(
-    `${config.url}/rest/v1/winners?select=*&order=created_at.desc`,
-    {
-      method: 'GET',
-      headers: buildSupabaseHeaders(config),
-    }
-  );
-
-  const text = await response.text();
-  if (!response.ok) {
-    console.error('Supabase REST list winners failed:', response.status, text);
-    throw new Error(mapSupabaseRestError(response.status, text));
-  }
-
-  const rows = JSON.parse(text) as Array<{
-    id: number;
-    user_id: number | null;
-    email: string;
-    category_key: string;
-    week_number: number;
-    week_label: string;
-    score: number;
-    total_questions: number;
-    notification_sent: boolean;
-    created_at: string;
-  }>;
-
-  return rows.map((row) => ({
-    id: row.id,
-    userId: row.user_id,
-    email: row.email,
-    categoryKey: row.category_key,
-    weekNumber: row.week_number,
-    weekLabel: row.week_label,
-    score: row.score,
-    totalQuestions: row.total_questions,
-    notificationSent: row.notification_sent,
-    createdAt: row.created_at,
-  }));
 }
 
 export async function probeSupabaseRestHealth(config: SupabaseRestConfig): Promise<{
@@ -236,25 +169,36 @@ export async function probeSupabaseRestHealth(config: SupabaseRestConfig): Promi
   errorHint: string | null;
 }> {
   try {
-    const response = await fetch(
-      `${config.url}/rest/v1/winners?select=id&limit=1`,
-      {
-        method: 'GET',
-        headers: buildSupabaseHeaders(config),
-      }
-    );
+    const response = await fetch(`${config.url}/rest/v1/`, {
+      method: 'GET',
+      headers: buildSupabaseHeaders(config, {
+        Accept: 'application/openapi+json',
+      }),
+    });
 
     const text = await response.text();
-    if (response.ok) {
-      return { connected: true, winnersTableExists: true, errorHint: null };
+    if (!response.ok) {
+      return {
+        connected: false,
+        winnersTableExists: false,
+        errorHint: mapSupabaseRestError(response.status, text),
+      };
     }
 
-    const hint = mapSupabaseRestError(response.status, text);
-    const missingTable = hint.includes('was not found');
+    let winnersExposed = false;
+    try {
+      const spec = JSON.parse(text) as { paths?: Record<string, unknown> };
+      winnersExposed = Boolean(spec.paths && spec.paths['/winners']);
+    } catch {
+      winnersExposed = false;
+    }
+
     return {
-      connected: response.status !== 401 && response.status !== 403,
-      winnersTableExists: !missingTable,
-      errorHint: hint,
+      connected: true,
+      winnersTableExists: winnersExposed,
+      errorHint: winnersExposed
+        ? null
+        : 'Connected to Supabase, but anon INSERT permission on public.winners is not granted yet. Run the GRANT + RLS policy SQL in Supabase SQL Editor.',
     };
   } catch (err) {
     console.error('Supabase REST health probe failed:', err);

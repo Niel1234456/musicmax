@@ -1,9 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { getDatabaseMode, isDatabaseConfigured } from '../src/db/index.ts';
-import {
-  getSupabaseRestConfig,
-  listWinnersViaSupabaseRest,
-} from '../src/db/supabaseRest.ts';
 import { getOrCreateUser } from '../src/db/users.ts';
 import { listWinnerClaims } from '../src/db/winners.ts';
 import { adminAuth } from '../src/lib/firebase-admin.ts';
@@ -42,12 +38,10 @@ export default async function handler(req: IncomingMessage, res: VercelResponse)
     }
 
     if (getDatabaseMode() === 'supabase_rest') {
-      const restConfig = getSupabaseRestConfig();
-      if (!restConfig) {
-        return res.status(503).json({ error: 'Supabase REST is not configured.' });
-      }
-      const rows = await listWinnersViaSupabaseRest(restConfig);
-      return res.status(200).json(rows);
+      return res.status(501).json({
+        error:
+          'Listing winners via REST is disabled when using SUPABASE_ANON_KEY with RLS. View recorded winners in Supabase Table Editor.',
+      });
     }
 
     if (decodedToken.uid) {
@@ -60,7 +54,7 @@ export default async function handler(req: IncomingMessage, res: VercelResponse)
     const message =
       error instanceof Error && error.message ? error.message : 'Unauthorized';
     console.error('Vercel /api/winners failed:', error);
-    const status = message.toLowerCase().includes('supabase') || message.toLowerCase().includes('database') ? 500 : 401;
+    const status = message.toLowerCase().includes('database') ? 500 : 401;
     return res.status(status).json({ error: message });
   }
 }
