@@ -6,6 +6,11 @@ declare global {
   var _postgresPool: Pool | undefined;
 }
 
+function getCleanDatabaseUrl(): string {
+  const raw = process.env.DATABASE_URL?.trim() || '';
+  return raw.replace(/^["']|["']$/g, '').trim();
+}
+
 export function getDatabaseMode(): 'cloudsql' | 'database_url' | 'none' {
   const hasCloudSqlConfig = Boolean(
     process.env.SQL_HOST?.trim() &&
@@ -13,7 +18,7 @@ export function getDatabaseMode(): 'cloudsql' | 'database_url' | 'none' {
       process.env.SQL_DB_NAME?.trim()
   );
   if (hasCloudSqlConfig) return 'cloudsql';
-  if (process.env.DATABASE_URL?.trim()) return 'database_url';
+  if (getCleanDatabaseUrl()) return 'database_url';
   return 'none';
 }
 
@@ -40,7 +45,7 @@ function buildPoolConfig(): PoolConfig {
     };
   }
 
-  const databaseUrl = process.env.DATABASE_URL?.trim();
+  const databaseUrl = getCleanDatabaseUrl();
   if (databaseUrl) {
     const isLocal =
       databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');
