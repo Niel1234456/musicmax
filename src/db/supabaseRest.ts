@@ -209,3 +209,167 @@ export async function probeSupabaseRestHealth(config: SupabaseRestConfig): Promi
     };
   }
 }
+
+export interface PageVisitStatRow {
+  pageKey: string;
+  pageLabel: string;
+  visitCount: number;
+  lastVisitedAt: string | null;
+}
+
+export interface AdminAnalyticsSummary {
+  uniqueVisitors: number;
+  totalVisits: number;
+  totalPageViews: number;
+  recentVisitors24h: number;
+  mostVisitedPage: PageVisitStatRow | null;
+  pages: PageVisitStatRow[];
+}
+
+function mapSupabaseRpcError(status: number, bodyText: string, functionName: string): string {
+  let code = '';
+  let message = bodyText;
+  try {
+    const parsed = JSON.parse(bodyText) as { code?: string; message?: string };
+    code = parsed.code || '';
+    message = parsed.message || bodyText;
+  } catch {
+    // Plain text response
+  }
+
+  const lowerMsg = message.toLowerCase();
+
+  if (
+    code === 'PGRST202' ||
+    code === '42883' ||
+    (lowerMsg.includes(functionName.toLowerCase()) && lowerMsg.includes('not'))
+  ) {
+    return `Supabase function "${functionName}" was not found. Please run the Admin & Visitor Analytics SQL query in Supabase SQL Editor.`;
+  }
+
+  if (code === '42P01' || code === 'PGRST205') {
+    return 'Admin or analytics tables were not found in Supabase. Please run the SQL query in Supabase SQL Editor.';
+  }
+
+  if (code === '42501' || lowerMsg.includes('permission denied')) {
+    return `Supabase permission denied for "${functionName}". Make sure GRANT EXECUTE ON FUNCTION public.${functionName} TO anon; is included in your SQL.`;
+  }
+
+  if (status === 401 || status === 403 || lowerMsg.includes('invalid api key')) {
+    return `Supabase rejected SUPABASE_ANON_KEY (${code || status}). Verify your Supabase keys.`;
+  }
+
+  return message || `Supabase RPC "${functionName}" failed (HTTP ${status}).`;
+}
+
+export async function recordSiteVisitViaSupabaseRest(
+  config: SupabaseRestConfig,
+  input: {
+    visitorId: string;
+    pageKey: string;
+    pageLabel: string;
+    countVisitor: boolean;
+  }
+): Promise<void> {
+  const response = await fetch(`${config.url}/rest/v1/rpc/record_site_visit`, {
+    method: 'POST',
+    headers: buildSupabaseHeaders(config, {
+      'Content-Type': 'application/json',
+    }),
+    body: JSON.stringify({
+      p_visitor_id: input.visitorId,
+      p_page_key: input.pageKey,
+      p_page_label: input.pageLabel,
+      p_count_visitor: input.countVisitor,
+    }),
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    console.error('Supabase record_site_visit failed:', response.status, text);
+    throw new Error(mapSupabaseRpcError(response.status, text, 'record_site_visit'));
+  }
+}
+
+export async function verifyAdminLoginViaSupabaseRest(
+  config: SupabaseRestConfig,
+  email: string,
+  password: string
+): Promise<{ valid: boolean; email?: string }> {
+  const response = await fetch(`${config.url}/rest/v1/rpc/verify_admin_login`, {
+    method: 'POST',
+    headers: buildSupabaseHeaders(config, {
+      'Content-Type': 'application/json',
+    }),
+    body: JSON.stringify({
+      p_email: email,
+      p_password: password,
+    }),
+  });
+
+  const text = await response.text();
+  if (!response.ok) {
+    console.error('Supabase verify_admin_login failed:', response.status, text);
+    throw new Error(mapSupabaseRpcError(response.status, text, 'verify_admin_login'));
+  }
+
+  try {
+    const raw = JSON.parse(text) as unknown;
+    const candidate = Array.isArray(raw) ? raw[0] : raw;
+    const unwrapped =
+      candidate &&
+      typeof candidate === 'object' &&
+      'verify_admin_login' in candidate
+        ? (candidate as { verify_admin_login?: unknown }).verify_admin_login
+        : candidate;
+
+    const data = unwrapped as { valid?: boolean; email?: string } | null;
+    if (data && data.valid === true && typeof data.email === 'string') {
+      return { valid: true, email: data.email };
+    }
+    return { valid: false };
+  } catch (err) {
+    console.error('Supabase verify_admin_login returned unparseable JSON:', err);
+    return { valid: false };
+  }
+}
+
+export async function fetchAdminAnalyticsViaSupabaseRest(
+  config: SupabaseRestConfig,
+  adminEmail: string
+): Promise<AdminAnalyticsSummary> {
+  const response = await fetch(`${config.url}/rest/v1/rpc/get_admin_analytics`, {
+    method: 'POST',
+    headers: buildSupabaseHeaders(config, {
+      'Content-Type': 'application/json',
+    }),
+    body: JSON.stringify({
+      p_email: adminEmail,
+    }),
+  });
+
+  const text = await response.text();
+  if (!response.ok) {
+    console.error('Supabase get_admin_analytics failed:', response.status, text);
+    throw new Error(mapSupabaseRpcError(response.status, text, 'get_admin_analytics'));
+  }
+
+  const parsed = JSON.parse(text) as {
+    uniqueVisitors?: number;
+    totalVisits?: number;
+    totalPageViews?: number;
+    recentVisitors24h?: number;
+    mostVisitedPage?: PageVisitStatRow | null;
+    pages?: PageVisitStatRow[];
+  } | null;
+
+  return {
+    uniqueVisitors: Number(parsed?.uniqueVisitors ?? 0),
+    totalVisits: Number(parsed?.totalVisits ?? 0),
+    totalPageViews: Number(parsed?.totalPageViews ?? 0),
+    recentVisitors24h: Number(parsed?.recentVisitors24h ?? 0),
+    mostVisitedPage: parsed?.mostVisitedPage ?? null,
+    pages: Array.isArray(parsed?.pages) ? parsed.pages : [],
+  };
+}
+

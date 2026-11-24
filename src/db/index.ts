@@ -20,15 +20,15 @@ export function getDatabaseMode():
   | 'supabase_rest'
   | 'database_url'
   | 'none' {
+  if (getSupabaseRestConfig() || getSupabaseRestConfigIssue()) {
+    return 'supabase_rest';
+  }
   const hasCloudSqlConfig = Boolean(
     process.env.SQL_HOST?.trim() &&
       process.env.SQL_USER?.trim() &&
       process.env.SQL_DB_NAME?.trim()
   );
   if (hasCloudSqlConfig) return 'cloudsql';
-  if (getSupabaseRestConfig() || getSupabaseRestConfigIssue()) {
-    return 'supabase_rest';
-  }
   if (getCleanDatabaseUrl()) return 'database_url';
   return 'none';
 }

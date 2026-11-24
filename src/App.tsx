@@ -9,10 +9,40 @@ import { Navbar } from './components/Navbar';
 import { StrokeText } from './components/StrokeText';
 import { FoldText } from './components/FoldText';
 import { Footer } from './components/Footer';
+import { AdminPage } from './components/AdminPage';
 
 const SECTION_IDS = ['hero', 'card-swap-page', 'ph-map', 'mini-games'];
+const SECTION_PAGE_KEYS = ['home', 'opm-encore', 'opm-map', 'mini-games'] as const;
+
+function isAdminRoutePath(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  return normalized === '/admin';
+}
+
+function getOrCreateVisitorId(): string {
+  const storageKey = 'musicmax_visitor_id';
+  try {
+    const existing = window.localStorage.getItem(storageKey);
+    if (existing && /^[a-zA-Z0-9_-]{8,64}$/.test(existing)) {
+      return existing;
+    }
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `mx_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    window.localStorage.setItem(storageKey, generated);
+    return generated;
+  } catch {
+    return `mx_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
 
 export default function App() {
+  const [pathname, setPathname] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
+  );
+  const isAdminRoute = isAdminRoutePath(pathname);
+
   // Active section index for navigation indicator (0 = Hero, 1 = CardSwap, 2 = Map, 3 = MiniGames)
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -23,6 +53,21 @@ export default function App() {
   const headerLogoRef = useRef<HTMLImageElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const introLogoRef = useRef<HTMLImageElement>(null);
+  const trackedPagesInSessionRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setPathname(window.location.pathname);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateBackToSite = useCallback(() => {
+    window.history.pushState({}, '', '/');
+    setPathname('/');
+    window.scrollTo({ top: 0 });
+  }, []);
 
   const handleSentenceTwoComplete = useCallback(() => {
     setIsSentenceTwoComplete(true);
@@ -99,6 +144,8 @@ export default function App() {
 
   // Track active section based on scroll position
   useEffect(() => {
+    if (isAdminRoute) return;
+
     const handleScroll = () => {
       const scrollPos = window.scrollY + window.innerHeight * 0.4;
       let currentIdx = 0;
@@ -118,7 +165,65 @@ export default function App() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [isAdminRoute]);
+
+  // Record website visit & active section page views for analytics (public site only)
+  useEffect(() => {
+    if (isAdminRoute) return;
+
+    const pageKey = SECTION_PAGE_KEYS[activeIndex] ?? 'home';
+    const isFirstSessionLoad = (() => {
+      try {
+        return window.sessionStorage.getItem('musicmax_visit_counted') !== '1';
+      } catch {
+        return trackedPagesInSessionRef.current.size === 0;
+      }
+    })();
+
+    if (trackedPagesInSessionRef.current.has(pageKey) && !isFirstSessionLoad) {
+      return;
+    }
+
+    const delayMs = isFirstSessionLoad ? 0 : 1200;
+    const timer = setTimeout(() => {
+      const visitorId = getOrCreateVisitorId();
+      const shouldCountVisitor = (() => {
+        try {
+          if (window.sessionStorage.getItem('musicmax_visit_counted') === '1') {
+            return false;
+          }
+          window.sessionStorage.setItem('musicmax_visit_counted', '1');
+          return true;
+        } catch {
+          return trackedPagesInSessionRef.current.size === 0;
+        }
+      })();
+
+      if (trackedPagesInSessionRef.current.has(pageKey) && !shouldCountVisitor) {
+        return;
+      }
+      trackedPagesInSessionRef.current.add(pageKey);
+
+      void fetch('/api/track-visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          visitorId,
+          pageKey,
+          countVisitor: shouldCountVisitor,
+        }),
+      }).catch(() => {
+        // Ignore silent analytics failures so public experience is uninterrupted
+      });
+    }, delayMs);
+
+    return () => clearTimeout(timer);
+  }, [activeIndex, isAdminRoute]);
+
+  if (isAdminRoute) {
+    return <AdminPage onBackToSite={navigateBackToSite} />;
+  }
 
   return (
     <div className="min-h-screen w-full bg-[#180803] text-slate-100 flex flex-col selection:bg-amber-500 selection:text-white relative">

@@ -20,6 +20,11 @@ import {
   isSmtpConfigured,
   processWinnerClaim,
 } from './src/server/rewardService.ts';
+import {
+  processAdminLogin,
+  processGetAdminAnalytics,
+  processTrackVisit,
+} from './src/server/analyticsService.ts';
 
 async function startServer() {
   const app = express();
@@ -119,6 +124,57 @@ async function startServer() {
           ? error.message
           : 'Failed to fetch winners';
       console.error('Failed to fetch winners:', error);
+      return res.status(500).json({ error: message });
+    }
+  });
+
+  app.post('/api/track-visit', async (req, res) => {
+    try {
+      const result = await processTrackVisit(req.body ?? {});
+      return res.status(result.status).json(result.body);
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : 'Unable to record site visit.';
+      console.error('Track visit request failed:', error);
+      return res.status(500).json({ error: message });
+    }
+  });
+
+  app.post('/api/admin/login', async (req, res) => {
+    try {
+      const forwardedFor = req.headers['x-forwarded-for'];
+      const clientIp =
+        typeof forwardedFor === 'string'
+          ? forwardedFor.split(',')[0]?.trim() || 'node'
+          : req.ip || 'node';
+      const result = await processAdminLogin(req.body ?? {}, clientIp);
+      return res.status(result.status).json(result.body);
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : 'Unable to sign in right now.';
+      console.error('Admin login request failed:', error);
+      return res.status(500).json({ error: message });
+    }
+  });
+
+  app.get('/api/admin/analytics', async (req, res) => {
+    try {
+      const authHeader =
+        typeof req.headers.authorization === 'string'
+          ? req.headers.authorization
+          : undefined;
+      const result = await processGetAdminAnalytics(authHeader);
+      return res.status(result.status).json(result.body);
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : 'Unable to load analytics right now.';
+      console.error('Admin analytics request failed:', error);
       return res.status(500).json({ error: message });
     }
   });
