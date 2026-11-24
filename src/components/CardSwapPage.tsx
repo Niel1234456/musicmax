@@ -898,16 +898,52 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
       </div>
 
       {/* Main Stage Area: Either 3 Category Cards OR Selected Category's Top Artists */}
-      <div className="relative z-20 w-full max-w-7xl mx-auto flex-1 flex items-center justify-center py-3 sm:py-6 px-2 sm:px-6 overflow-x-clip">
-        <div
-          className={`w-full flex ${
-            selectedCategory !== null && !scheduledReleaseDate && !isRegionalTabLocked
-              ? 'items-start justify-center gap-1.5 sm:gap-3'
-              : 'items-center justify-center'
-          }`}
-        >
-          <div className="flex-1 min-w-0 flex items-center justify-center">
-            <AnimatePresence mode="wait">
+      <div className="relative z-20 w-full max-w-7xl mx-auto flex-1 flex flex-col items-center justify-center py-3 sm:py-6 px-2 sm:px-6 overflow-x-clip">
+        {/* Icon View Mode Tabs (View All Cards vs Card Stack) positioned at the top-right above the cards */}
+        {selectedCategory !== null && !scheduledReleaseDate && !isRegionalTabLocked && (
+          <div className="w-full max-w-6xl mx-auto px-2 mb-2 sm:mb-2.5 flex justify-end z-[65]">
+            <div
+              role="tablist"
+              aria-label="Artist layout view"
+              className="inline-flex flex-row items-center gap-1 p-1 sm:p-1.5 rounded-2xl bg-black/65 backdrop-blur-md border border-white/20 shadow-xl"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={artistViewMode === 'grid'}
+                aria-label={viewAllButtonLabel}
+                title={viewAllButtonLabel}
+                onClick={() => setArtistViewMode('grid')}
+                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
+                  artistViewMode === 'grid'
+                    ? 'bg-orange-500 text-white shadow-[0_0_14px_rgba(249,115,22,0.55)]'
+                    : 'text-white/70 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4 sm:w-[18px] sm:h-[18px]" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={artistViewMode === 'carousel'}
+                aria-label="Card Stack"
+                title="Card Stack"
+                onClick={() => setArtistViewMode('carousel')}
+                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
+                  artistViewMode === 'carousel'
+                    ? 'bg-orange-500 text-white shadow-[0_0_14px_rgba(249,115,22,0.55)]'
+                    : 'text-white/70 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                <Layers className="w-4 h-4 sm:w-[18px] sm:h-[18px]" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="w-full flex items-center justify-center">
+          <AnimatePresence mode="wait">
           {selectedCategory === null ? (
             isBelowMd ? (
               /* Mobile 3-Category Horizontal 3D Cover Flow Carousel matching reference screenshot */
@@ -1403,49 +1439,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
               </button>
             </motion.div>
           )}
-            </AnimatePresence>
-          </div>
-
-          {/* Icon View Mode Tabs (View All Cards vs Card Stack) positioned on the right side of the cards */}
-          {selectedCategory !== null && !scheduledReleaseDate && !isRegionalTabLocked && (
-            <div
-              role="tablist"
-              aria-label="Artist layout view"
-              className="shrink-0 pt-2 z-[65] flex flex-col gap-1.5 p-1 sm:p-1.5 rounded-2xl bg-black/65 backdrop-blur-md border border-white/20 shadow-xl"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={artistViewMode === 'grid'}
-                aria-label={viewAllButtonLabel}
-                title={viewAllButtonLabel}
-                onClick={() => setArtistViewMode('grid')}
-                className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
-                  artistViewMode === 'grid'
-                    ? 'bg-orange-500 text-white shadow-[0_0_14px_rgba(249,115,22,0.55)]'
-                    : 'text-white/70 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                <LayoutGrid className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={artistViewMode === 'carousel'}
-                aria-label="Card Stack"
-                title="Card Stack"
-                onClick={() => setArtistViewMode('carousel')}
-                className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
-                  artistViewMode === 'carousel'
-                    ? 'bg-orange-500 text-white shadow-[0_0_14px_rgba(249,115,22,0.55)]'
-                    : 'text-white/70 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                <Layers className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-              </button>
-            </div>
-          )}
+          </AnimatePresence>
         </div>
       </div>
 
