@@ -457,7 +457,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
   const [selectedCategory, setSelectedCategory] = useState<CategoryId | null>(null);
   const [activeRegionalTab, setActiveRegionalTab] = useState<RegionalTabId>(DEFAULT_REGIONAL_TAB);
   const [hoveredCategory, setHoveredCategory] = useState<CategoryId | null>(null);
-  const [artistViewMode, setArtistViewMode] = useState<'carousel' | 'grid'>('carousel');
+  const [artistViewMode, setArtistViewMode] = useState<'carousel' | 'grid'>('grid');
   const [currentIndex, setCurrentIndex] = useState(0); // TOP 01 starts centered by default
   const [isArtistCardsScattered, setIsArtistCardsScattered] = useState(false);
   const artistScatterTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -608,7 +608,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
       setSelectedCategory(null);
       setActiveRegionalTab(DEFAULT_REGIONAL_TAB);
       setHoveredCategory(null);
-      setArtistViewMode('carousel');
+      setArtistViewMode('grid');
       setCurrentIndex(0);
       setCategoryMobileIndex(0);
       setIsArtistCardsScattered(false);
@@ -620,7 +620,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
       setSelectedCategory(null);
       setActiveRegionalTab(DEFAULT_REGIONAL_TAB);
       setHoveredCategory(null);
-      setArtistViewMode('carousel');
+      setArtistViewMode('grid');
       setCategoryMobileIndex(0);
       setIsArtistCardsScattered(false);
       setActiveInfoModal(null);
@@ -652,7 +652,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
       setActiveRegionalTab(DEFAULT_REGIONAL_TAB);
     }
     setHoveredCategory(null);
-    setArtistViewMode('carousel');
+    setArtistViewMode('grid');
     setCurrentIndex(0);
   };
 
@@ -660,7 +660,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
     setIsArtistCardsScattered(false);
     setSelectedCategory(null);
     setActiveRegionalTab(DEFAULT_REGIONAL_TAB);
-    setArtistViewMode('carousel');
+    setArtistViewMode('grid');
     setCurrentIndex(0);
   };
 
