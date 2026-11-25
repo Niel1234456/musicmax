@@ -93,6 +93,11 @@ const LOCKED_REGIONAL_TABS: ReadonlySet<RegionalTabId> = new Set([
 
 const REGIONAL_INDIE_CARDS_MAP: Record<RegionalTabId, OpmCardItem[]> = {
   'North Luzon': [
+    { rankNumber: 1, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'Dionela', genre: 'North Luzon · #1', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #1.', image: '/assets/aistudio/1_6e3551c0.png' },
+    { rankNumber: 2, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'Skusta Clee', genre: 'North Luzon · #2', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #2.', image: '/assets/aistudio/2_27e02342.png' },
+    { rankNumber: 3, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'IV of Spades', genre: 'North Luzon · #3', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #3.', image: '/assets/aistudio/3_743bb8c2.png' },
+    { rankNumber: 4, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'NOBITA', genre: 'North Luzon · #4', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #4.', image: '/assets/aistudio/4_05897574.png' },
+    { rankNumber: 5, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'I Belong to the Zoo', genre: 'North Luzon · #5', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #5.', image: '/assets/aistudio/5_971fd80b.png' },
     { rankNumber: 6, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'Rob Deniel', genre: 'North Luzon · #6', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #6.', image: '/assets/aistudio/6_7562d2b6.png' },
     { rankNumber: 7, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'Alamat', genre: 'North Luzon · #7', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #7.', image: '/assets/aistudio/7_29982c5e.png' },
     { rankNumber: 8, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'fitterkarma', genre: 'North Luzon · #8', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #8.', image: '/assets/aistudio/8_de09ab83.png' },
