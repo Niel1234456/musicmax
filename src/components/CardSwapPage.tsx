@@ -86,10 +86,24 @@ type RegionalTabId = (typeof REGIONAL_TABS)[number];
 
 const DEFAULT_REGIONAL_TAB: RegionalTabId = 'North Luzon';
 const LOCKED_REGIONAL_TABS: ReadonlySet<RegionalTabId> = new Set([
-  'South Luzon',
   'Visayas',
   'Mindanao'
 ]);
+
+// South Luzon scheduled staggered release (Philippine Standard Time, UTC+8)
+// - Before 12:00 PM PHT: South Luzon tab stays locked
+// - At 12:00 PM PHT: Automatically unlocks and reveals Top 16 - Top 25
+// - At 6:00 PM PHT: Automatically reveals Top 6 - Top 15 alongside Top 16 - Top 25
+const SOUTH_LUZON_WAVE_1_UNLOCK_MS = new Date('2026-11-27T12:00:00+08:00').getTime();
+const SOUTH_LUZON_WAVE_2_UNLOCK_MS = new Date('2026-11-27T18:00:00+08:00').getTime();
+
+const isRegionalTabCurrentlyLocked = (region: RegionalTabId, nowMs: number): boolean => {
+  if (LOCKED_REGIONAL_TABS.has(region)) return true;
+  if (region === 'South Luzon') {
+    return nowMs < SOUTH_LUZON_WAVE_1_UNLOCK_MS;
+  }
+  return false;
+};
 
 const REGIONAL_INDIE_CARDS_MAP: Record<RegionalTabId, OpmCardItem[]> = {
   'North Luzon': [
@@ -120,21 +134,26 @@ const REGIONAL_INDIE_CARDS_MAP: Record<RegionalTabId, OpmCardItem[]> = {
     { rankNumber: 25, isPosterCard: true, title: 'Regional & Indie Standouts: North Luzon', artist: 'HEY JUNE!', genre: 'North Luzon · #25', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: North Luzon #25.', image: '/assets/aistudio/25_f1169735.png' }
   ],
   'South Luzon': [
-    { title: 'Padaba Taka', artist: 'dwta', genre: 'Bicol · Indie Folk', tagline: 'Proud Bicolana singer-songwriter enchanting listeners with Bikol folk warmth.', year: '2023', streams: '52M', image: getArtistAvatar('dwta', 'dwta', 'Solo') },
-    { title: 'Leonora', artist: 'Sugarcane', genre: 'Laguna / Bicol · Folk Pop', tagline: 'Six-piece acoustic storytellers dominating CALABARZON and CamSur stages.', year: '2023', streams: '150M', image: getArtistAvatar('sugarcane', 'Sugarcane', 'Group') },
-    { title: 'Sa Bawat Sandali', artist: 'Amiel Sol', genre: 'Laguna · Romantic Pop', tagline: 'Fast-rising Southern Tagalog crooner serenading packed Laguna crowds.', year: '2024', streams: '170M', image: getArtistAvatar('amiel-sol', 'Amiel Sol', 'Solo') },
-    { title: 'Saan?', artist: 'Maki', genre: 'Laguna · Indie Pop', tagline: 'Colorful pop-folk storyteller rooted in Santa Cruz, Laguna.', year: '2023', streams: '190M', image: getArtistAvatar('maki', 'Maki', 'Solo') },
-    { title: 'Oh, Giliw', artist: 'Magnus Haven', genre: 'Laguna / Quezon · Pop Rock', tagline: 'Melodic Southern Luzon rock favorites sweeping Cabuyao to Lucban.', year: '2019', streams: '135M', image: getArtistAvatar('magnus-haven', 'Magnus Haven', 'Group') },
-    { title: 'Pahintulot', artist: 'Shirebound', genre: 'Los Baños · Indie Folk', tagline: 'Poetic Makata indie folk born out of the rich Los Baños songwriting scene.', year: '2017', streams: '78M', image: getArtistAvatar('shirebound', 'Shirebound', 'Group') },
-    { title: 'Medisina', artist: 'Zild Benitez', genre: 'CamSur / Cavite · Alt Rock', tagline: 'Fearless solo auteur bringing electric punk-rock sets from Pili to Laguna.', year: '2022', streams: '75M', image: getArtistAvatar('zild-benitez', 'Zild Benitez', 'Solo') },
-    { title: 'Parallel Universe', artist: 'Clara Benin', genre: 'Antipolo · Indie Folk', tagline: 'Intimate acoustic storyteller celebrated across Rizal and indie stages.', year: '2023', streams: '48M', image: getArtistAvatar('clara-benin', 'Clara Benin', 'Solo') },
-    { title: 'Pelikula', artist: 'Janine Teñoso', genre: 'Laguna / Mindoro · Acoustic Pop', tagline: 'Cinematic soundtrack darling beloved from San Pedro to Calapan.', year: '2021', streams: '98M', image: getArtistAvatar('janine-te-oso', 'Janine Teñoso', 'Solo') },
-    { title: 'Torpe', artist: 'Barbie Almalbis', genre: 'Batangas / Cavite · Alt Rock', tagline: 'Trailblazing Filipina guitar-rock pioneer serenading Tagaytay and Batangas.', year: '2006', streams: '140M', image: getArtistAvatar('barbie-almalbis', 'Barbie Almalbis', 'Solo') },
-    { title: 'Picture Picture', artist: 'Tanya Markova', genre: 'Cavite / Sorsogon · Alt Rock', tagline: 'High-theatrics live crowd favorites spanning Dasmariñas to Sorsogon.', year: '2010', streams: '95M', image: getArtistAvatar('tanya-markova', 'Tanya Markova', 'Group') },
-    { title: 'Dalaga', artist: 'ALLMO$T', genre: 'Rizal / Palawan · Hip-Hop', tagline: 'Infectious hook masters connecting Antipolo and Coron festival audiences.', year: '2019', streams: '195M', image: getArtistAvatar('allmo-t', 'ALLMO$T', 'Group') },
-    { title: 'Sa Hindi Pag-alala', artist: 'Munimuni', genre: 'Southern Tagalog · Makata Pop', tagline: 'Flute-laced indie folk collective rooted in deep Filipino lyricism.', year: '2019', streams: '72M', image: getArtistAvatar('munimuni', 'Munimuni', 'Group') },
-    { title: 'Aphrodite', artist: 'The Ridleys', genre: 'Southern Luzon · Indie Folk Rock', tagline: 'Radiant love anthems resonating across university and provincial stages.', year: '2019', streams: '64M', image: getArtistAvatar('the-ridleys', 'The Ridleys', 'Group') },
-    { title: 'Ikot', artist: 'Over October', genre: 'CALABARZON · Indie Pop Rock', tagline: 'Melodic indie quintet soundtracking sunlit Southern Tagalog drives.', year: '2023', streams: '62M', image: getArtistAvatar('over-october', 'Over October', 'Group') }
+    { rankNumber: 6, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'NOBITA', genre: 'South Luzon · #6', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #6.', image: '/assets/aistudio/6_41c9f81a.png' },
+    { rankNumber: 7, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'I Belong to the Zoo', genre: 'South Luzon · #7', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #7.', image: '/assets/aistudio/7_e7489b64.png' },
+    { rankNumber: 8, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'BGYO', genre: 'South Luzon · #8', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #8.', image: '/assets/aistudio/8_bc2aac52.png' },
+    { rankNumber: 9, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Rob Deniel', genre: 'South Luzon · #9', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #9.', image: '/assets/aistudio/9_0d80393a.png' },
+    { rankNumber: 10, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Tanya Markova', genre: 'South Luzon · #10', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #10.', image: '/assets/aistudio/10_b2f949e9.png' },
+    { rankNumber: 11, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'fitterkarma', genre: 'South Luzon · #11', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #11.', image: '/assets/aistudio/11_9eabff2d.png' },
+    { rankNumber: 12, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Al James', genre: 'South Luzon · #12', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #12.', image: '/assets/aistudio/12_be3ba3dd.png' },
+    { rankNumber: 13, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Magnus Haven', genre: 'South Luzon · #13', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #13.', image: '/assets/aistudio/13_a80ba30f.png' },
+    { rankNumber: 14, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Dilaw', genre: 'South Luzon · #14', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #14.', image: '/assets/aistudio/14_e7814601.png' },
+    { rankNumber: 15, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'mrld', genre: 'South Luzon · #15', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #15.', image: '/assets/aistudio/15_8b71f848.png' },
+    { rankNumber: 16, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Amiel Sol', genre: 'South Luzon · #16', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #16.', image: '/assets/aistudio/16_db27e7c9.png' },
+    { rankNumber: 17, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Zild Benitez', genre: 'South Luzon · #17', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #17.', image: '/assets/aistudio/17_a55047a3.png' },
+    { rankNumber: 18, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'VXON', genre: 'South Luzon · #18', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #18.', image: '/assets/aistudio/18_d331f2ef.png' },
+    { rankNumber: 19, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Hale', genre: 'South Luzon · #19', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #19.', image: '/assets/aistudio/19_9707b6a6.png' },
+    { rankNumber: 20, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Syd Hartha', genre: 'South Luzon · #20', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #20.', image: '/assets/aistudio/20_b6b00342.png' },
+    { rankNumber: 21, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Orange & Lemons', genre: 'South Luzon · #21', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #21.', image: '/assets/aistudio/21_1f2c5d55.png' },
+    { rankNumber: 22, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'TONEEJAY', genre: 'South Luzon · #22', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #22.', image: '/assets/aistudio/22_9bfdf616.png' },
+    { rankNumber: 23, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'The Ridleys', genre: 'South Luzon · #23', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #23.', image: '/assets/aistudio/23_7c0af578.png' },
+    { rankNumber: 24, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Blaster', genre: 'South Luzon · #24', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #24.', image: '/assets/aistudio/24_20628c86.png' },
+    { rankNumber: 25, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Unique Salonga', genre: 'South Luzon · #25', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #25.', image: '/assets/aistudio/25_a2ddec54.png' }
   ],
   Visayas: [
     { title: 'Sine-Sine', artist: 'Missing Filemon', genre: 'Cebu · Bisrock', tagline: 'Beloved Cebuano rock storytellers who championed Visayan anthem writing.', year: '2003', streams: '28M', image: getArtistAvatar('missing-filemon', 'Missing Filemon', 'Group') },
@@ -510,14 +529,36 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
 
   useEffect(() => {
     const syncClock = () => setNowMs(Date.now());
-    syncClock();
+
     const interval = setInterval(syncClock, 15000);
     window.addEventListener('focus', syncClock);
+    document.addEventListener('visibilitychange', syncClock);
+
+    const upcomingMs = [
+      SOUTH_LUZON_WAVE_1_UNLOCK_MS,
+      SOUTH_LUZON_WAVE_2_UNLOCK_MS,
+      ...Object.values(CATEGORY_RELEASE_DATES)
+        .map((schedule) => schedule?.unlockMs)
+        .filter((ms): ms is number => typeof ms === 'number'),
+    ]
+      .filter((ms) => ms > nowMs)
+      .sort((a, b) => a - b)[0];
+
+    let exactTimer: ReturnType<typeof setTimeout> | undefined;
+    if (upcomingMs !== undefined) {
+      const delayMs = upcomingMs - Date.now() + 25;
+      if (delayMs > 0 && delayMs <= 2_147_483_647) {
+        exactTimer = setTimeout(syncClock, delayMs);
+      }
+    }
+
     return () => {
       clearInterval(interval);
+      if (exactTimer) clearTimeout(exactTimer);
       window.removeEventListener('focus', syncClock);
+      document.removeEventListener('visibilitychange', syncClock);
     };
-  }, []);
+  }, [nowMs]);
 
   const activeCategoryKey: CategoryId =
     selectedCategory || hoveredCategory || mobileCenteredCategory || DEFAULT_CATEGORY;
@@ -527,10 +568,22 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
   const isRegionalTabLocked =
     selectedCategory === 'Regional & Indie Standouts' &&
     !scheduledReleaseDate &&
-    LOCKED_REGIONAL_TABS.has(activeRegionalTab);
+    isRegionalTabCurrentlyLocked(activeRegionalTab, nowMs);
+  const rawRegionalCards = REGIONAL_INDIE_CARDS_MAP[activeRegionalTab] || [];
+  const visibleRegionalCards =
+    activeRegionalTab === 'South Luzon'
+      ? nowMs < SOUTH_LUZON_WAVE_1_UNLOCK_MS
+        ? []
+        : nowMs < SOUTH_LUZON_WAVE_2_UNLOCK_MS
+          ? rawRegionalCards.filter((card) => {
+              const rank = card.rankNumber ?? 0;
+              return rank >= 16 && rank <= 25;
+            })
+          : rawRegionalCards
+      : rawRegionalCards;
   const cards =
     selectedCategory === 'Regional & Indie Standouts'
-      ? REGIONAL_INDIE_CARDS_MAP[activeRegionalTab]
+      ? visibleRegionalCards
       : CATEGORY_CARDS_MAP[activeCategoryKey] || CATEGORY_CARDS_MAP[DEFAULT_CATEGORY];
   const hasPosterCards = cards.some((card) => card.isPosterCard);
   const activeCarouselCardWidth = hasPosterCards
@@ -545,11 +598,12 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
     firstRankNumber > 1 || lastRankNumber !== cards.length
       ? `VIEW ALL ${firstRankNumber}–${lastRankNumber}`
       : `VIEW ALL ${cards.length}`;
-  const activeCard = cards[currentIndex] || cards[0];
+  const safeCurrentIndex = cards.length > 0 ? Math.min(currentIndex, cards.length - 1) : 0;
+  const activeCard = cards[safeCurrentIndex];
   const activeCategoryCover =
-    CATEGORY_CARDS_META.find((cat) => cat.id === activeCategoryKey)?.coverImage ?? activeCard.image;
+    CATEGORY_CARDS_META.find((cat) => cat.id === activeCategoryKey)?.coverImage ?? '';
   const backdropReflectionImage =
-    selectedCategory === null || Boolean(scheduledReleaseDate) || isRegionalTabLocked
+    selectedCategory === null || Boolean(scheduledReleaseDate) || isRegionalTabLocked || !activeCard
       ? activeCategoryCover
       : activeCard.image;
 
@@ -875,7 +929,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
               >
                 {REGIONAL_TABS.map((region) => {
                   const isActiveRegion = activeRegionalTab === region;
-                  const isRegionLocked = LOCKED_REGIONAL_TABS.has(region);
+                  const isRegionLocked = isRegionalTabCurrentlyLocked(region, nowMs);
                   return (
                     <button
                       key={region}
@@ -1313,7 +1367,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
               >
                 {cards.map((card, idx) => {
                   // Shortest cyclic offset calculation on the card loop
-                  let offset = ((idx - currentIndex) % cards.length + cards.length) % cards.length;
+                  let offset = ((idx - safeCurrentIndex) % cards.length + cards.length) % cards.length;
                   if (offset > Math.floor(cards.length / 2)) {
                     offset -= cards.length;
                   }
