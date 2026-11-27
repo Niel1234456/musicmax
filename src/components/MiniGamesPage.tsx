@@ -1457,10 +1457,10 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
                 </div>
 
                 <h3 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight mt-1 mb-1">
-                  Congratulations!
+                  Entry Submitted!
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed max-w-[260px] mx-auto mb-3">
-                  We've sent a confirmation to:
+                  We've sent an entry confirmation to:
                   <span className="block font-bold text-amber-600 mt-1 mb-2 break-all bg-amber-50 py-1 px-2.5 rounded-lg border border-amber-200/80">
                     {userEmail}
                   </span>

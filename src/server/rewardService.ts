@@ -133,27 +133,27 @@ export async function sendWinnerNotifications(params: {
       from: `"Music Max OPM Quiz" <${smtpUser}>`,
       to: recipient,
       replyTo: params.winnerEmail,
-      subject: `OPM Quiz Winner Claim — ${params.weekLabel} (${params.winnerEmail})`,
+      subject: `OPM Quiz Entry Submitted — ${params.weekLabel} (${params.winnerEmail})`,
       text: [
-        'New OPM Mini Games Winner Claim!',
+        'New OPM Mini Games Entry Submitted!',
         '',
-        `Winner Email: ${params.winnerEmail}`,
+        `Entrant Email: ${params.winnerEmail}`,
         `Challenge: ${params.weekLabel} (${params.categoryKey})`,
         `Score: ${params.score} / ${params.totalQuestions}`,
-        `Claim Reference: ${refLabel}`,
+        `Entry Reference: ${refLabel}`,
         `Submitted: ${claimedAt}`,
       ].join('\n'),
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #fed7aa; border-radius: 16px; overflow: hidden; background: #ffffff;">
           <div style="background: linear-gradient(135deg, #f47c4b, #ff6b00); padding: 20px 24px; color: #ffffff;">
             <p style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;">Music Max · OPM Quiz Challenge</p>
-            <h2 style="margin: 6px 0 0; font-size: 22px; font-weight: 800;">New Weekly Winner Claim!</h2>
+            <h2 style="margin: 6px 0 0; font-size: 22px; font-weight: 800;">New Weekly Entry Submitted!</h2>
           </div>
           <div style="padding: 24px; color: #1e293b; font-size: 14px; line-height: 1.6;">
-            <p style="margin-top: 0;">A player completed all quiz questions and submitted their email to claim their prize:</p>
+            <p style="margin-top: 0;">A player completed all quiz questions and submitted their email entry for the weekly draw:</p>
             <table style="width: 100%; border-collapse: collapse; margin: 16px 0; background: #fff7ed; border-radius: 10px; overflow: hidden;">
               <tr>
-                <td style="padding: 10px 14px; font-weight: 700; color: #9a3412; border-bottom: 1px solid #ffedd5;">Winner Email</td>
+                <td style="padding: 10px 14px; font-weight: 700; color: #9a3412; border-bottom: 1px solid #ffedd5;">Entrant Email</td>
                 <td style="padding: 10px 14px; font-weight: 700; border-bottom: 1px solid #ffedd5;">${safeWinnerEmail}</td>
               </tr>
               <tr>
@@ -169,7 +169,7 @@ export async function sendWinnerNotifications(params: {
                 <td style="padding: 10px 14px;">${escapeHtml(claimedAt)} (Ref ${escapeHtml(refLabel)})</td>
               </tr>
             </table>
-            <p style="margin-bottom: 0; font-size: 12px; color: #64748b;">Reply directly to this email to reach the winner at ${safeWinnerEmail}.</p>
+            <p style="margin-bottom: 0; font-size: 12px; color: #64748b;">Reply directly to this email to contact the player at ${safeWinnerEmail} if selected as a winner.</p>
           </div>
         </div>
       `,
@@ -244,12 +244,14 @@ export async function sendWinnerNotifications(params: {
       from: `"Music Max OPM Quiz" <${smtpUser}>`,
       to: params.winnerEmail,
       replyTo: recipient,
-      subject: `Congratulations! Music Max OPM Quiz (${params.weekLabel})`,
+      subject: `Entry Submitted! Music Max OPM Quiz (${params.weekLabel})`,
       attachments,
       text: [
-        `Congratulations on completing the ${params.weekLabel} OPM Music Challenge with a perfect score of ${params.score}/${params.totalQuestions}!`,
+        'Entry Submitted!',
         '',
-        'Thank you for entering your email for a chance to get rewarded! Follow our social media pages for weekly winner announcements, and please wait for the admin to email you other details to claim your reward if you are selected.',
+        `Your entry for the ${params.weekLabel} OPM Music Challenge (${params.score}/${params.totalQuestions}) has been submitted!`,
+        '',
+        'Thank you for submitting your email for a chance to get rewarded! Follow our social media pages for weekly winner announcements, and please wait for the admin to email you further details if your entry is selected.',
         '',
         'Follow Music Max:',
         'Facebook: https://www.facebook.com/musicmax.ph',
@@ -262,12 +264,12 @@ export async function sendWinnerNotifications(params: {
         <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #fed7aa; border-radius: 16px; overflow: hidden; background: #ffffff;">
           <div style="background: linear-gradient(135deg, #f47c4b, #ff6b00); padding: 20px 24px; color: #ffffff;">
             <p style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;">Music Max · OPM Quiz Challenge</p>
-            <h2 style="margin: 6px 0 0; font-size: 22px; font-weight: 800;">Congratulations!</h2>
+            <h2 style="margin: 6px 0 0; font-size: 22px; font-weight: 800;">Entry Submitted!</h2>
           </div>
           <div style="padding: 24px; color: #1e293b; font-size: 14px; line-height: 1.6;">
-            <p style="margin-top: 0;">Congratulations on completing <strong>${safeWeekLabel}</strong> with a perfect score of <strong>${params.score}/${params.totalQuestions}</strong>!</p>
-            <p style="margin-bottom: 12px;">Thank you for entering your email for a chance to get rewarded! <strong>Follow our social media pages for weekly winner announcements.</strong></p>
-            <p style="margin-bottom: 18px;">Please wait for the admin to email you other details to claim your reward if you are selected.</p>
+            <p style="margin-top: 0;">Your entry for <strong>${safeWeekLabel}</strong> (${params.score}/${params.totalQuestions}) has been submitted!</p>
+            <p style="margin-bottom: 12px;">Thank you for submitting your email for a chance to get rewarded! <strong>Follow our social media pages for weekly winner announcements.</strong></p>
+            <p style="margin-bottom: 18px;">Please wait for the admin to email you further details to claim your reward if your entry is selected.</p>
             <div style="text-align: center; padding: 14px 12px; margin-bottom: 16px; background: #fff7ed; border: 1px solid #ffedd5; border-radius: 12px;">
               <p style="margin: 0 0 10px; font-size: 12px; font-weight: 700; color: #9a3412; text-transform: uppercase; letter-spacing: 0.05em;">Follow Music Max</p>
               <div>${socialLinksHtml}</div>
