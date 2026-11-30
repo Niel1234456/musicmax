@@ -95,6 +95,7 @@ const LOCKED_REGIONAL_TABS: ReadonlySet<RegionalTabId> = new Set([
 // - At 6:00 PM PHT: Automatically reveals Top 6 - Top 15 alongside Top 16 - Top 25
 const SOUTH_LUZON_WAVE_1_UNLOCK_MS = new Date('2026-11-27T12:00:00+08:00').getTime();
 const SOUTH_LUZON_WAVE_2_UNLOCK_MS = new Date('2026-11-27T18:00:00+08:00').getTime();
+const VISAYAS_WAVE_2_UNLOCK_MS = new Date('2026-11-30T18:00:00+08:00').getTime();
 
 const isRegionalTabCurrentlyLocked = (region: RegionalTabId, nowMs: number): boolean => {
   if (LOCKED_REGIONAL_TABS.has(region)) return true;
@@ -160,6 +161,16 @@ const REGIONAL_INDIE_CARDS_MAP: Record<RegionalTabId, OpmCardItem[]> = {
     { rankNumber: 25, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Unique Salonga', genre: 'South Luzon · #25', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #25.', image: '/assets/aistudio/25_a2ddec54.png' }
   ],
   Visayas: [
+    { rankNumber: 6, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Alamat', genre: 'Visayas · #6', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #6.', image: '/assets/aistudio/6_1e475e61.png' },
+    { rankNumber: 7, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'fitterkarma', genre: 'Visayas · #7', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #7.', image: '/assets/aistudio/7_5bd57cfb.png' },
+    { rankNumber: 8, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Silent Sanctuary', genre: 'Visayas · #8', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #8.', image: '/assets/aistudio/8_76094bbe.png' },
+    { rankNumber: 9, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Al James', genre: 'Visayas · #9', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #9.', image: '/assets/aistudio/9_d3dd4f3c.png' },
+    { rankNumber: 10, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Magnus Haven', genre: 'Visayas · #10', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #10.', image: '/assets/aistudio/10_79977a1c.png' },
+    { rankNumber: 11, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'G22', genre: 'Visayas · #11', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #11.', image: '/assets/aistudio/11_123dc554.png' },
+    { rankNumber: 12, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Amiel Sol', genre: 'Visayas · #12', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #12.', image: '/assets/aistudio/12_38349665.png' },
+    { rankNumber: 13, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Zild Benitez', genre: 'Visayas · #13', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #13.', image: '/assets/aistudio/13_ce96da04.png' },
+    { rankNumber: 14, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Janine Teñoso', genre: 'Visayas · #14', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #14.', image: '/assets/aistudio/14_77e11b3f.png' },
+    { rankNumber: 15, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Hale', genre: 'Visayas · #15', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #15.', image: '/assets/aistudio/15_87f59fa9.png' },
     { rankNumber: 16, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Orange & Lemons', genre: 'Visayas · #16', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #16.', image: '/assets/aistudio/16_772639f4.png' },
     { rankNumber: 17, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'KAIA', genre: 'Visayas · #17', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #17.', image: '/assets/aistudio/17_e5b31d99.png' },
     { rankNumber: 18, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'The Itchyworms', genre: 'Visayas · #18', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #18.', image: '/assets/aistudio/18_b9e604d1.png' },
@@ -536,6 +547,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
     const upcomingMs = [
       SOUTH_LUZON_WAVE_1_UNLOCK_MS,
       SOUTH_LUZON_WAVE_2_UNLOCK_MS,
+      VISAYAS_WAVE_2_UNLOCK_MS,
       ...Object.values(CATEGORY_RELEASE_DATES)
         .map((schedule) => schedule?.unlockMs)
         .filter((ms): ms is number => typeof ms === 'number'),
@@ -579,7 +591,14 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
               return rank >= 16 && rank <= 25;
             })
           : rawRegionalCards
-      : rawRegionalCards;
+      : activeRegionalTab === 'Visayas'
+        ? nowMs < VISAYAS_WAVE_2_UNLOCK_MS
+          ? rawRegionalCards.filter((card) => {
+              const rank = card.rankNumber ?? 0;
+              return rank >= 16 && rank <= 25;
+            })
+          : rawRegionalCards
+        : rawRegionalCards;
   const cards =
     selectedCategory === 'Regional & Indie Standouts'
       ? visibleRegionalCards
