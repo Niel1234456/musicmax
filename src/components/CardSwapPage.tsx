@@ -86,7 +86,6 @@ type RegionalTabId = (typeof REGIONAL_TABS)[number];
 
 const DEFAULT_REGIONAL_TAB: RegionalTabId = 'North Luzon';
 const LOCKED_REGIONAL_TABS: ReadonlySet<RegionalTabId> = new Set([
-  'Visayas',
   'Mindanao'
 ]);
 
@@ -161,21 +160,16 @@ const REGIONAL_INDIE_CARDS_MAP: Record<RegionalTabId, OpmCardItem[]> = {
     { rankNumber: 25, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Unique Salonga', genre: 'South Luzon · #25', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #25.', image: '/assets/aistudio/25_a2ddec54.png' }
   ],
   Visayas: [
-    { title: 'Sine-Sine', artist: 'Missing Filemon', genre: 'Cebu · Bisrock', tagline: 'Beloved Cebuano rock storytellers who championed Visayan anthem writing.', year: '2003', streams: '28M', image: getArtistAvatar('missing-filemon', 'Missing Filemon', 'Group') },
-    { title: 'Lahi Ra', artist: 'Jerika Teodorico', genre: 'Cebu · Vispop', tagline: 'Award-winning Cebuano singer-songwriter bringing Bisaya stories nationwide.', year: '2016', streams: '18M', image: getArtistAvatar('jerika-teodorico', 'Jerika Teodorico', 'Solo') },
-    { title: 'HAHAHAHasula', artist: 'Kurt Fick', genre: 'Cebu · Vispop', tagline: 'Regional chart-topper behind one of the biggest Visayan viral anthems.', year: '2015', streams: '36M', image: getArtistAvatar('kurt-fick', 'Kurt Fick', 'Solo') },
-    { title: 'An Art Gallery', artist: 'mrld', genre: 'Cebu · Bedroom Pop', tagline: 'Cebuana singer-songwriter captivating millions with tender melodies.', year: '2021', streams: '210M', image: getArtistAvatar('mrld', 'mrld', 'Solo') },
-    { title: 'ERE', artist: 'Juan Karlos Labajo', genre: 'Cebu · Blues Rock', tagline: 'Consolacion-raised record-breaker shaking Visayan and global charts.', year: '2023', streams: '350M', image: getArtistAvatar('juan-karlos-labajo', 'Juan Karlos Labajo', 'Solo') },
-    { title: 'Wala Ako', artist: 'Janine Berdin', genre: 'Lapu-Lapu · Alt Pop', tagline: 'Fearless Cebuana vocal powerhouse blending gritty rock and raw soul.', year: '2022', streams: '32M', image: getArtistAvatar('janine-berdin', 'Janine Berdin', 'Solo') },
-    { title: 'Halfway', artist: 'Jolianne', genre: 'Cebu · Indie R&B', tagline: 'Silky Visayan R&B standout rising from Cebu’s independent music community.', year: '2023', streams: '18M', image: getArtistAvatar('jolianne', 'Jolianne', 'Solo') },
-    { title: 'ghosts', artist: 'Megumi Acorda', genre: 'Bacolod · Dream Pop', tagline: 'Hazy shoegaze and bedroom dream-pop standout championed across Bacolod.', year: '2018', streams: '14M', image: getArtistAvatar('megumi-acorda', 'Megumi Acorda', 'Solo') },
-    { title: 'Sunsets', artist: 'Jeremy G', genre: 'Negros · Pop R&B', tagline: 'Dynamic performer connecting Negros Oriental and Occidental festival crowds.', year: '2022', streams: '24M', image: getArtistAvatar('jeremy-g', 'Jeremy G', 'Solo') },
-    { title: 'Pantropiko', artist: 'BINI', genre: 'Cebu / Bohol / Iloilo · P-Pop', tagline: 'Fueled by proud Visayan members lighting up sold-out regional shows.', year: '2024', streams: '250M', image: getArtistAvatar('bini', 'BINI', 'Group') },
-    { title: 'Kundiman', artist: 'Silent Sanctuary', genre: 'Visayas · String Rock', tagline: 'Beloved across Bacolod, Cebu, Iloilo, Bohol, Capiz, and Southern Leyte.', year: '2007', streams: '310M', image: getArtistAvatar('silent-sanctuary', 'Silent Sanctuary', 'Group') },
-    { title: 'Akin Ka Na Lang', artist: 'The Itchyworms', genre: 'Leyte / Negros · Power Pop', tagline: 'Witty songwriting masters uniting crowds in Ormoc, Silay, and La Carlota.', year: '2006', streams: '280M', image: getArtistAvatar('the-itchyworms', 'The Itchyworms', 'Group') },
-    { title: 'Sandalan', artist: '6cyclemind', genre: 'Aklan / Leyte / Negros · Pop Rock', tagline: 'Bringing nostalgic sing-alongs across Kalibo, Tacloban, and Dumaguete.', year: '2005', streams: '210M', image: getArtistAvatar('6cyclemind', '6cyclemind', 'Group') },
-    { title: 'Torete', artist: 'Moonstar88', genre: 'Aklan / Negros · Alt Rock', tagline: 'Timeless OPM alt-rock classics ringing loud in Bacolod and Kalibo.', year: '2000', streams: '240M', image: getArtistAvatar('moonstar88', 'Moonstar88', 'Group') },
-    { title: 'Jopay', artist: 'Mayonnaise', genre: 'Visayas · Alt Rock', tagline: 'Festival crowd favorites roaring across Cebu, Iloilo, and Negros.', year: '2004', streams: '390M', image: getArtistAvatar('mayonnaise', 'Mayonnaise', 'Group') }
+    { rankNumber: 16, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Orange & Lemons', genre: 'Visayas · #16', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #16.', image: '/assets/aistudio/16_772639f4.png' },
+    { rankNumber: 17, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'KAIA', genre: 'Visayas · #17', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #17.', image: '/assets/aistudio/17_e5b31d99.png' },
+    { rankNumber: 18, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'The Itchyworms', genre: 'Visayas · #18', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #18.', image: '/assets/aistudio/18_b9e604d1.png' },
+    { rankNumber: 19, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: "Any Name's Okay", genre: 'Visayas · #19', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #19.', image: '/assets/aistudio/19_56b11b6d.png' },
+    { rankNumber: 20, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Kiyo', genre: 'Visayas · #20', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #20.', image: '/assets/aistudio/20_314ddf71.png' },
+    { rankNumber: 21, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'juan karlos', genre: 'Visayas · #21', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #21.', image: '/assets/aistudio/21_9afcd272.png' },
+    { rankNumber: 22, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Carmelle', genre: 'Visayas · #22', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #22.', image: '/assets/aistudio/22_eabc0261.png' },
+    { rankNumber: 23, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Earl Agustin', genre: 'Visayas · #23', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #23.', image: '/assets/aistudio/23_28fd5466.png' },
+    { rankNumber: 24, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Ena Mori', genre: 'Visayas · #24', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #24.', image: '/assets/aistudio/24_b2f96868.png' },
+    { rankNumber: 25, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Kurt Fick', genre: 'Visayas · #25', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #25.', image: '/assets/aistudio/25_ab0a0360.png' }
   ],
   Mindanao: [
     { title: 'Pagsamo', artist: 'Arthur Nery', genre: 'Cagayan de Oro · Soul / R&B', tagline: 'Mindanao vocal powerhouse with silky neo-soul and nocturnal melodies.', year: '2021', streams: '240M', image: getArtistAvatar('arthur-nery', 'Arthur Nery', 'Solo') },
