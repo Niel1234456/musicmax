@@ -167,7 +167,11 @@ async function startServer() {
         typeof req.headers.authorization === 'string'
           ? req.headers.authorization
           : undefined;
-      const result = await processGetAdminAnalytics(authHeader);
+      const result = await processGetAdminAnalytics(authHeader, {
+        startDate: req.query.startDate,
+        endDate: req.query.endDate,
+        tzOffset: req.query.tzOffset,
+      });
       return res.status(result.status).json(result.body);
     } catch (error: unknown) {
       const message =

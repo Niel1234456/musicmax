@@ -31,6 +31,15 @@ export const winners = pgTable('winners', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+export const visitEvents = pgTable('visit_events', {
+  id: serial('id').primaryKey(),
+  visitorId: text('visitor_id').notNull(),
+  pageKey: text('page_key').notNull(),
+  pageLabel: text('page_label').notNull(),
+  isSiteVisit: boolean('is_site_visit').default(false).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const usersRelations = relations(users, ({ many }) => ({
   winners: many(winners),
 }));

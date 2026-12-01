@@ -255,7 +255,15 @@ export interface PageVisitStatRow {
   pageKey: string;
   pageLabel: string;
   visitCount: number;
+  uniqueVisitors?: number;
   lastVisitedAt: string | null;
+}
+
+export interface DailyTrafficPoint {
+  date: string;
+  uniqueVisitors: number;
+  totalVisits: number;
+  pageViews: number;
 }
 
 export interface AdminAnalyticsSummary {
@@ -265,6 +273,8 @@ export interface AdminAnalyticsSummary {
   recentVisitors24h: number;
   mostVisitedPage: PageVisitStatRow | null;
   pages: PageVisitStatRow[];
+  dailySeries?: DailyTrafficPoint[];
+  dateFilterSupported?: boolean;
 }
 
 function mapSupabaseRpcError(status: number, bodyText: string, functionName: string): string {
@@ -329,6 +339,36 @@ export async function recordSiteVisitViaSupabaseRest(
     const text = await response.text();
     console.error('Supabase record_site_visit failed:', response.status, text);
     throw new Error(mapSupabaseRpcError(response.status, text, 'record_site_visit'));
+  }
+
+  // Also record timestamped event row in visit_events (if table exists) for date-filtered insights
+  try {
+    const eventResponse = await fetch(`${config.url}/rest/v1/visit_events`, {
+      method: 'POST',
+      headers: buildSupabaseHeaders(config, {
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      }),
+      body: JSON.stringify({
+        visitor_id: input.visitorId,
+        page_key: input.pageKey,
+        page_label: input.pageLabel,
+        is_site_visit: input.countVisitor,
+      }),
+    });
+
+    if (!eventResponse.ok) {
+      const eventText = await eventResponse.text();
+      const missingOrRestricted =
+        eventText.includes('PGRST205') ||
+        eventText.includes('42P01') ||
+        eventText.includes('42501');
+      if (!missingOrRestricted) {
+        console.warn('Supabase visit_events insert skipped:', eventResponse.status, eventText);
+      }
+    }
+  } catch (err) {
+    console.warn('Supabase visit_events insert error:', err);
   }
 }
 
@@ -411,6 +451,96 @@ export async function fetchAdminAnalyticsViaSupabaseRest(
     recentVisitors24h: Number(parsed?.recentVisitors24h ?? 0),
     mostVisitedPage: parsed?.mostVisitedPage ?? null,
     pages: Array.isArray(parsed?.pages) ? parsed.pages : [],
+  };
+}
+
+export async function fetchAdminAnalyticsByDateViaSupabaseRest(
+  config: SupabaseRestConfig,
+  input: {
+    adminEmail: string;
+    startAtIso: string | null;
+    endAtIso: string | null;
+    tzOffsetMinutes: number;
+  }
+): Promise<{ supported: boolean; summary: AdminAnalyticsSummary | null }> {
+  const response = await fetch(
+    `${config.url}/rest/v1/rpc/get_admin_analytics_by_date`,
+    {
+      method: 'POST',
+      headers: buildSupabaseHeaders(config, {
+        'Content-Type': 'application/json',
+      }),
+      body: JSON.stringify({
+        p_email: input.adminEmail,
+        p_start_at: input.startAtIso,
+        p_end_at: input.endAtIso,
+        p_tz_offset_minutes: input.tzOffsetMinutes,
+      }),
+    }
+  );
+
+  const text = await response.text();
+  if (!response.ok) {
+    if (
+      text.includes('PGRST202') ||
+      text.includes('42883') ||
+      text.includes('PGRST205') ||
+      text.includes('42P01') ||
+      text.toLowerCase().includes('get_admin_analytics_by_date')
+    ) {
+      return { supported: false, summary: null };
+    }
+    console.error(
+      'Supabase get_admin_analytics_by_date failed:',
+      response.status,
+      text
+    );
+    throw new Error(
+      mapSupabaseRpcError(response.status, text, 'get_admin_analytics_by_date')
+    );
+  }
+
+  const parsed = JSON.parse(text) as {
+    uniqueVisitors?: number;
+    totalVisits?: number;
+    totalPageViews?: number;
+    recentVisitors24h?: number;
+    pages?: PageVisitStatRow[];
+    dailySeries?: DailyTrafficPoint[];
+  } | null;
+
+  const pages: PageVisitStatRow[] = Array.isArray(parsed?.pages)
+    ? parsed.pages.map((p) => ({
+        pageKey: String(p.pageKey || ''),
+        pageLabel: String(p.pageLabel || ''),
+        visitCount: Number(p.visitCount ?? 0),
+        uniqueVisitors:
+          p.uniqueVisitors !== undefined ? Number(p.uniqueVisitors) : undefined,
+        lastVisitedAt: p.lastVisitedAt ?? null,
+      }))
+    : [];
+
+  const dailySeries: DailyTrafficPoint[] = Array.isArray(parsed?.dailySeries)
+    ? parsed.dailySeries.map((d) => ({
+        date: String(d.date || ''),
+        uniqueVisitors: Number(d.uniqueVisitors ?? 0),
+        totalVisits: Number(d.totalVisits ?? 0),
+        pageViews: Number(d.pageViews ?? 0),
+      }))
+    : [];
+
+  return {
+    supported: true,
+    summary: {
+      uniqueVisitors: Number(parsed?.uniqueVisitors ?? 0),
+      totalVisits: Number(parsed?.totalVisits ?? 0),
+      totalPageViews: Number(parsed?.totalPageViews ?? 0),
+      recentVisitors24h: Number(parsed?.recentVisitors24h ?? 0),
+      mostVisitedPage: pages[0] ?? null,
+      pages,
+      dailySeries,
+      dateFilterSupported: true,
+    },
   };
 }
 

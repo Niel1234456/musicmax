@@ -6,11 +6,13 @@ import {
   isDatabaseConfigured,
 } from '../db/index.ts';
 import {
+  fetchAdminAnalyticsByDateViaSupabaseRest,
   fetchAdminAnalyticsViaSupabaseRest,
   getSupabaseRestConfig,
   recordSiteVisitViaSupabaseRest,
   verifyAdminLoginViaSupabaseRest,
   type AdminAnalyticsSummary,
+  type DailyTrafficPoint,
   type PageVisitStatRow,
 } from '../db/supabaseRest.ts';
 
@@ -33,6 +35,7 @@ const KNOWN_SITE_PAGES: Record<string, string> = {
 
 const VISITOR_ID_REGEX = /^[a-zA-Z0-9_-]{8,64}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export interface ServiceResponse {
   status: number;
@@ -218,6 +221,18 @@ async function ensurePgVisitorTables(pool: ReturnType<typeof createPool>): Promi
       visit_count BIGINT NOT NULL DEFAULT 0,
       last_visited_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS public.visit_events (
+      id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      visitor_id TEXT NOT NULL,
+      page_key TEXT NOT NULL,
+      page_label TEXT NOT NULL,
+      is_site_visit BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_visit_events_created_at
+      ON public.visit_events (created_at);
+    CREATE INDEX IF NOT EXISTS idx_visit_events_page_created
+      ON public.visit_events (page_key, created_at);
   `);
 }
 
@@ -305,6 +320,12 @@ export async function processTrackVisit(
            visit_count = public.page_visits.visit_count + 1,
            last_visited_at = NOW()`,
       [pageInfo.pageKey, pageInfo.pageLabel]
+    );
+
+    await pool.query(
+      `INSERT INTO public.visit_events (visitor_id, page_key, page_label, is_site_visit, created_at)
+       VALUES ($1, $2, $3, $4, NOW())`,
+      [rawVisitorId, pageInfo.pageKey, pageInfo.pageLabel, countVisitor]
     );
   };
 
@@ -491,6 +512,8 @@ function mergeKnownPages(summary: AdminAnalyticsSummary): AdminAnalyticsSummary 
       pageKey: row.pageKey,
       pageLabel: KNOWN_SITE_PAGES[row.pageKey] || row.pageLabel,
       visitCount: Number(row.visitCount) || 0,
+      uniqueVisitors:
+        row.uniqueVisitors !== undefined ? Number(row.uniqueVisitors) || 0 : undefined,
       lastVisitedAt: row.lastVisitedAt ?? null,
     });
   }
@@ -501,6 +524,7 @@ function mergeKnownPages(summary: AdminAnalyticsSummary): AdminAnalyticsSummary 
         pageKey: key,
         pageLabel: label,
         visitCount: 0,
+        uniqueVisitors: summary.dateFilterSupported ? 0 : undefined,
         lastVisitedAt: null,
       });
     }
@@ -521,11 +545,124 @@ function mergeKnownPages(summary: AdminAnalyticsSummary): AdminAnalyticsSummary 
     recentVisitors24h: summary.recentVisitors24h,
     mostVisitedPage: topPage,
     pages: orderedPages,
+    dailySeries: summary.dailySeries ?? [],
+    dateFilterSupported: summary.dateFilterSupported ?? true,
+  };
+}
+
+export interface AnalyticsDateQuery {
+  startDate?: unknown;
+  endDate?: unknown;
+  tzOffset?: unknown;
+}
+
+interface ParsedDateRange {
+  isFiltered: boolean;
+  startDate: string | null;
+  endDate: string | null;
+  startAt: Date | null;
+  endAt: Date | null;
+  tzOffsetMinutes: number;
+}
+
+function parseCalendarDate(
+  raw: string
+): { year: number; month: number; day: number } | null {
+  const match = DATE_REGEX.exec(raw);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return { year, month, day };
+}
+
+function parseAnalyticsDateQuery(
+  query?: AnalyticsDateQuery
+): { ok: true; value: ParsedDateRange } | { ok: false; error: string } {
+  const rawStart =
+    typeof query?.startDate === 'string' ? query.startDate.trim() : '';
+  const rawEnd =
+    typeof query?.endDate === 'string' ? query.endDate.trim() : '';
+
+  const rawOffset =
+    typeof query?.tzOffset === 'number'
+      ? query.tzOffset
+      : typeof query?.tzOffset === 'string' && query.tzOffset.trim() !== ''
+        ? Number(query.tzOffset.trim())
+        : 480;
+
+  const tzOffsetMinutes =
+    Number.isFinite(rawOffset) && Math.abs(rawOffset) <= 840
+      ? Math.trunc(rawOffset)
+      : 480;
+
+  if (!rawStart && !rawEnd) {
+    return {
+      ok: true,
+      value: {
+        isFiltered: false,
+        startDate: null,
+        endDate: null,
+        startAt: null,
+        endAt: null,
+        tzOffsetMinutes,
+      },
+    };
+  }
+
+  const effectiveStart = rawStart || rawEnd;
+  const effectiveEnd = rawEnd || rawStart;
+
+  const startParts = parseCalendarDate(effectiveStart);
+  const endParts = parseCalendarDate(effectiveEnd);
+  if (!startParts || !endParts) {
+    return {
+      ok: false,
+      error: 'Invalid date format. Please select a valid YYYY-MM-DD date.',
+    };
+  }
+
+  if (effectiveStart > effectiveEnd) {
+    return {
+      ok: false,
+      error: 'Start date cannot be after end date.',
+    };
+  }
+
+  const startMs =
+    Date.UTC(startParts.year, startParts.month - 1, startParts.day, 0, 0, 0) -
+    tzOffsetMinutes * 60_000;
+  const endMs =
+    Date.UTC(endParts.year, endParts.month - 1, endParts.day + 1, 0, 0, 0) -
+    tzOffsetMinutes * 60_000;
+
+  return {
+    ok: true,
+    value: {
+      isFiltered: true,
+      startDate: effectiveStart,
+      endDate: effectiveEnd,
+      startAt: new Date(startMs),
+      endAt: new Date(endMs),
+      tzOffsetMinutes,
+    },
   };
 }
 
 export async function processGetAdminAnalytics(
-  authHeader: string | undefined
+  authHeader: string | undefined,
+  query?: AnalyticsDateQuery
 ): Promise<ServiceResponse> {
   const verifiedAdmin = verifyAdminBearerToken(authHeader);
   if (!verifiedAdmin) {
@@ -534,6 +671,15 @@ export async function processGetAdminAnalytics(
       body: { error: 'Admin sign-in required.' },
     };
   }
+
+  const parsedRange = parseAnalyticsDateQuery(query);
+  if (parsedRange.ok === false) {
+    return {
+      status: 400,
+      body: { error: parsedRange.error },
+    };
+  }
+  const range = parsedRange.value;
 
   if (!isDatabaseConfigured()) {
     return {
@@ -557,15 +703,78 @@ export async function processGetAdminAnalytics(
       };
     }
 
-    const summary = await fetchAdminAnalyticsViaSupabaseRest(
-      restConfig,
-      verifiedAdmin.email
-    );
+    if (range.isFiltered && range.startAt && range.endAt) {
+      const byDate = await fetchAdminAnalyticsByDateViaSupabaseRest(restConfig, {
+        adminEmail: verifiedAdmin.email,
+        startAtIso: range.startAt.toISOString(),
+        endAtIso: range.endAt.toISOString(),
+        tzOffsetMinutes: range.tzOffsetMinutes,
+      });
+
+      if (byDate.supported && byDate.summary) {
+        return {
+          status: 200,
+          body: {
+            adminEmail: verifiedAdmin.email,
+            dateFilter: {
+              isFiltered: true,
+              startDate: range.startDate,
+              endDate: range.endDate,
+              tzOffsetMinutes: range.tzOffsetMinutes,
+            },
+            ...mergeKnownPages(byDate.summary),
+          },
+        };
+      }
+
+      const fallbackSummary = await fetchAdminAnalyticsViaSupabaseRest(
+        restConfig,
+        verifiedAdmin.email
+      );
+      return {
+        status: 200,
+        body: {
+          adminEmail: verifiedAdmin.email,
+          dateFilter: {
+            isFiltered: true,
+            startDate: range.startDate,
+            endDate: range.endDate,
+            tzOffsetMinutes: range.tzOffsetMinutes,
+          },
+          ...mergeKnownPages({
+            ...fallbackSummary,
+            dailySeries: [],
+            dateFilterSupported: false,
+          }),
+        },
+      };
+    }
+
+    const [allTimeSummary, dailyLookup] = await Promise.all([
+      fetchAdminAnalyticsViaSupabaseRest(restConfig, verifiedAdmin.email),
+      fetchAdminAnalyticsByDateViaSupabaseRest(restConfig, {
+        adminEmail: verifiedAdmin.email,
+        startAtIso: null,
+        endAtIso: null,
+        tzOffsetMinutes: range.tzOffsetMinutes,
+      }).catch(() => ({ supported: false, summary: null })),
+    ]);
+
     return {
       status: 200,
       body: {
         adminEmail: verifiedAdmin.email,
-        ...mergeKnownPages(summary),
+        dateFilter: {
+          isFiltered: false,
+          startDate: null,
+          endDate: null,
+          tzOffsetMinutes: range.tzOffsetMinutes,
+        },
+        ...mergeKnownPages({
+          ...allTimeSummary,
+          dailySeries: dailyLookup.summary?.dailySeries ?? [],
+          dateFilterSupported: dailyLookup.supported,
+        }),
       },
     };
   }
@@ -583,7 +792,105 @@ export async function processGetAdminAnalytics(
       };
     }
 
-    const [visitorTotalsRes, pageRowsRes] = await Promise.all([
+    await ensurePgVisitorTables(pool);
+
+    if (range.isFiltered && range.startAt && range.endAt) {
+      const [totalsRes, pageRowsRes, dailyRes] = await Promise.all([
+        pool.query<{
+          unique_visitors: string;
+          total_visits: string;
+          total_page_views: string;
+          recent_visitors_24h: string;
+        }>(
+          `SELECT
+             COUNT(DISTINCT visitor_id)::text AS unique_visitors,
+             COUNT(*) FILTER (WHERE is_site_visit = TRUE)::text AS total_visits,
+             COUNT(*)::text AS total_page_views,
+             COUNT(DISTINCT visitor_id) FILTER (WHERE created_at >= NOW() - INTERVAL '24 hours')::text AS recent_visitors_24h
+           FROM public.visit_events
+           WHERE created_at >= $1 AND created_at < $2`,
+          [range.startAt, range.endAt]
+        ),
+        pool.query<{
+          page_key: string;
+          page_label: string;
+          visit_count: string;
+          unique_visitors: string;
+          last_visited_at: Date | null;
+        }>(
+          `SELECT
+             page_key,
+             MAX(page_label) AS page_label,
+             COUNT(*)::text AS visit_count,
+             COUNT(DISTINCT visitor_id)::text AS unique_visitors,
+             MAX(created_at) AS last_visited_at
+           FROM public.visit_events
+           WHERE created_at >= $1 AND created_at < $2
+           GROUP BY page_key
+           ORDER BY COUNT(*) DESC, MAX(created_at) DESC`,
+          [range.startAt, range.endAt]
+        ),
+        pool.query<{
+          date: string;
+          unique_visitors: string;
+          total_visits: string;
+          page_views: string;
+        }>(
+          `SELECT
+             to_char(((created_at + ($3::int * INTERVAL '1 minute')) AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS date,
+             COUNT(DISTINCT visitor_id)::text AS unique_visitors,
+             COUNT(*) FILTER (WHERE is_site_visit = TRUE)::text AS total_visits,
+             COUNT(*)::text AS page_views
+           FROM public.visit_events
+           WHERE created_at >= $1 AND created_at < $2
+           GROUP BY 1
+           ORDER BY 1 ASC`,
+          [range.startAt, range.endAt, range.tzOffsetMinutes]
+        ),
+      ]);
+
+      const totals = totalsRes.rows[0];
+      const pages: PageVisitStatRow[] = pageRowsRes.rows.map((row) => ({
+        pageKey: row.page_key,
+        pageLabel: row.page_label,
+        visitCount: Number(row.visit_count) || 0,
+        uniqueVisitors: Number(row.unique_visitors) || 0,
+        lastVisitedAt: row.last_visited_at
+          ? new Date(row.last_visited_at).toISOString()
+          : null,
+      }));
+      const dailySeries: DailyTrafficPoint[] = dailyRes.rows.map((row) => ({
+        date: row.date,
+        uniqueVisitors: Number(row.unique_visitors) || 0,
+        totalVisits: Number(row.total_visits) || 0,
+        pageViews: Number(row.page_views) || 0,
+      }));
+
+      return {
+        status: 200,
+        body: {
+          adminEmail: adminCheck.rows[0].email,
+          dateFilter: {
+            isFiltered: true,
+            startDate: range.startDate,
+            endDate: range.endDate,
+            tzOffsetMinutes: range.tzOffsetMinutes,
+          },
+          ...mergeKnownPages({
+            uniqueVisitors: Number(totals?.unique_visitors ?? 0),
+            totalVisits: Number(totals?.total_visits ?? 0),
+            totalPageViews: Number(totals?.total_page_views ?? 0),
+            recentVisitors24h: Number(totals?.recent_visitors_24h ?? 0),
+            mostVisitedPage: pages[0] ?? null,
+            pages,
+            dailySeries,
+            dateFilterSupported: true,
+          }),
+        },
+      };
+    }
+
+    const [visitorTotalsRes, pageRowsRes, dailyRes] = await Promise.all([
       pool.query<{
         unique_visitors: string;
         total_visits: string;
@@ -605,6 +912,22 @@ export async function processGetAdminAnalytics(
          FROM public.page_visits
          ORDER BY visit_count DESC, last_visited_at DESC`
       ),
+      pool.query<{
+        date: string;
+        unique_visitors: string;
+        total_visits: string;
+        page_views: string;
+      }>(
+        `SELECT
+           to_char(((created_at + ($1::int * INTERVAL '1 minute')) AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS date,
+           COUNT(DISTINCT visitor_id)::text AS unique_visitors,
+           COUNT(*) FILTER (WHERE is_site_visit = TRUE)::text AS total_visits,
+           COUNT(*)::text AS page_views
+         FROM public.visit_events
+         GROUP BY 1
+         ORDER BY 1 ASC`,
+        [range.tzOffsetMinutes]
+      ),
     ]);
 
     const visitorTotals = visitorTotalsRes.rows[0];
@@ -616,6 +939,12 @@ export async function processGetAdminAnalytics(
         ? new Date(row.last_visited_at).toISOString()
         : null,
     }));
+    const dailySeries: DailyTrafficPoint[] = dailyRes.rows.map((row) => ({
+      date: row.date,
+      uniqueVisitors: Number(row.unique_visitors) || 0,
+      totalVisits: Number(row.total_visits) || 0,
+      pageViews: Number(row.page_views) || 0,
+    }));
 
     const totalPageViews = pages.reduce((sum, item) => sum + item.visitCount, 0);
 
@@ -623,6 +952,12 @@ export async function processGetAdminAnalytics(
       status: 200,
       body: {
         adminEmail: adminCheck.rows[0].email,
+        dateFilter: {
+          isFiltered: false,
+          startDate: null,
+          endDate: null,
+          tzOffsetMinutes: range.tzOffsetMinutes,
+        },
         ...mergeKnownPages({
           uniqueVisitors: Number(visitorTotals?.unique_visitors ?? 0),
           totalVisits: Number(visitorTotals?.total_visits ?? 0),
@@ -630,6 +965,8 @@ export async function processGetAdminAnalytics(
           recentVisitors24h: Number(visitorTotals?.recent_visitors_24h ?? 0),
           mostVisitedPage: pages[0] ?? null,
           pages,
+          dailySeries,
+          dateFilterSupported: true,
         }),
       },
     };

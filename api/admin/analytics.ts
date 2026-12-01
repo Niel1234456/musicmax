@@ -16,7 +16,12 @@ export default async function handler(req: IncomingMessage, res: VercelResponse)
       typeof req.headers.authorization === 'string'
         ? req.headers.authorization
         : undefined;
-    const result = await processGetAdminAnalytics(authHeader);
+    const parsedUrl = new URL(req.url || '/', 'http://localhost');
+    const result = await processGetAdminAnalytics(authHeader, {
+      startDate: parsedUrl.searchParams.get('startDate') ?? undefined,
+      endDate: parsedUrl.searchParams.get('endDate') ?? undefined,
+      tzOffset: parsedUrl.searchParams.get('tzOffset') ?? undefined,
+    });
     return res.status(result.status).json(result.body);
   } catch (error: unknown) {
     const message =
