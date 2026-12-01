@@ -4,7 +4,10 @@ import { winners } from './schema.ts';
 
 export interface CreateWinnerInput {
   userId?: number | null;
+  fullName: string;
   email: string;
+  contactNumber: string;
+  privacyConsent: boolean;
   categoryKey: string;
   weekNumber: number;
   weekLabel: string;
@@ -18,7 +21,10 @@ export async function recordWinnerClaim(input: CreateWinnerInput) {
       .insert(winners)
       .values({
         userId: input.userId ?? null,
+        fullName: input.fullName,
         email: input.email,
+        contactNumber: input.contactNumber,
+        privacyConsent: input.privacyConsent,
         categoryKey: input.categoryKey,
         weekNumber: input.weekNumber,
         weekLabel: input.weekLabel,
@@ -30,6 +36,30 @@ export async function recordWinnerClaim(input: CreateWinnerInput) {
 
     return inserted;
   } catch (error) {
+    const code =
+      error && typeof error === 'object' && 'code' in error
+        ? String((error as { code?: unknown }).code || '')
+        : '';
+    if (code === '42703') {
+      try {
+        const [fallbackInserted] = await db
+          .insert(winners)
+          .values({
+            userId: input.userId ?? null,
+            email: input.email,
+            categoryKey: input.categoryKey,
+            weekNumber: input.weekNumber,
+            weekLabel: input.weekLabel,
+            score: input.score,
+            totalQuestions: input.totalQuestions,
+            notificationSent: false,
+          })
+          .returning();
+        return fallbackInserted;
+      } catch (fallbackErr) {
+        console.error('Database fallback insert winner failed:', fallbackErr);
+      }
+    }
     console.error('Database insert winner failed:', error);
     throw new Error('Unable to record winner claim right now. Please try again later.', {
       cause: error,

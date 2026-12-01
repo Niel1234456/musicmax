@@ -76,7 +76,7 @@ const GAME_MECHANICS_GUIDELINES = [
     number: 5,
     title: 'Winner Notification',
     description:
-      'Once the winners have been verified and confirmed, the administrator will contact them through the email addresses they provided.',
+      'Once the winners have been verified and confirmed, the administrator will contact them through the email address or contact number they provided.',
   },
 ] as const;
 
@@ -283,26 +283,35 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
   useEffect(() => {
     if (overlayStage === 'closed') return;
 
+    const isEditableField = (target: EventTarget | null) =>
+      target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+
     const handleContextMenu = (e: MouseEvent) => {
+      if (isEditableField(e.target)) return;
       e.preventDefault();
       triggerSecurityAlert('🔒 Right-clicking is disabled to protect question content');
     };
 
     const handleCopy = (e: ClipboardEvent) => {
+      if (isEditableField(e.target)) return;
       e.preventDefault();
       triggerSecurityAlert('🔒 Text copying is disabled for quiz security');
     };
 
     const handleCut = (e: ClipboardEvent) => {
+      if (isEditableField(e.target)) return;
       e.preventDefault();
       triggerSecurityAlert('🔒 Content copying is disabled');
     };
 
     const handleSelectStart = (e: Event) => {
+      if (isEditableField(e.target)) return;
       e.preventDefault();
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isEditableField(e.target)) return;
+
       // PrintScreen key
       if (e.key === 'PrintScreen' || e.code === 'PrintScreen') {
         e.preventDefault();
@@ -498,8 +507,11 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
   // Congratulatory Reward Modal States
   const [showRewardModal, setShowRewardModal] = useState(false);
   const [showTryAgainModal, setShowTryAgainModal] = useState(false);
+  const [userFullName, setUserFullName] = useState('');
   const [userEmail, setUserEmail] = useState('');
-  const [emailError, setEmailError] = useState('');
+  const [userContactNumber, setUserContactNumber] = useState('');
+  const [privacyConsent, setPrivacyConsent] = useState(false);
+  const [claimError, setClaimError] = useState('');
   const [isRewardClaimed, setIsRewardClaimed] = useState(false);
   const [isSubmittingClaim, setIsSubmittingClaim] = useState(false);
 
@@ -651,8 +663,11 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
     setShowTryAgainModal(false);
     setIsRewardClaimed(false);
     setIsSubmittingClaim(false);
+    setUserFullName('');
     setUserEmail('');
-    setEmailError('');
+    setUserContactNumber('');
+    setPrivacyConsent(false);
+    setClaimError('');
 
     // Clear any pending timers
     if (countdownIntervalRef.current) {
@@ -695,8 +710,11 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
     setShowTryAgainModal(false);
     setIsRewardClaimed(false);
     setIsSubmittingClaim(false);
+    setUserFullName('');
     setUserEmail('');
-    setEmailError('');
+    setUserContactNumber('');
+    setPrivacyConsent(false);
+    setClaimError('');
   };
 
   const toggleCardFlip = (cardIndex: number) => {
@@ -754,13 +772,38 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
     e.preventDefault();
     if (isSubmittingClaim) return;
 
+    const trimmedFullName = userFullName.trim();
     const trimmedEmail = userEmail.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setEmailError('Please enter a valid email address.');
+    const trimmedContactNumber = userContactNumber.trim();
+    const contactDigits = trimmedContactNumber.replace(/\D/g, '');
+
+    if (trimmedFullName.length < 2 || trimmedFullName.length > 120) {
+      setClaimError('Please enter your full name.');
       return;
     }
 
-    setEmailError('');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setClaimError('Please enter a valid email address.');
+      return;
+    }
+
+    if (
+      !/^[\d\s+\-().]{7,24}$/.test(trimmedContactNumber) ||
+      contactDigits.length < 7 ||
+      contactDigits.length > 15
+    ) {
+      setClaimError('Please enter a valid contact number.');
+      return;
+    }
+
+    if (!privacyConsent) {
+      setClaimError(
+        'Please agree to the Data Privacy Act of 2012 consent before submitting.'
+      );
+      return;
+    }
+
+    setClaimError('');
     setIsSubmittingClaim(true);
 
     try {
@@ -768,7 +811,10 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          fullName: trimmedFullName,
           email: trimmedEmail,
+          contactNumber: trimmedContactNumber,
+          privacyConsent,
           categoryKey: activeCardInfo?.className ?? selectedCategory ?? 'easy',
           weekNumber: activeCardInfo?.weekNumber ?? 1,
           weekLabel: activeCardInfo?.weekLabel ?? 'Week 1',
@@ -779,7 +825,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setEmailError(
+        setClaimError(
           typeof data?.error === 'string' && data.error
             ? data.error
             : response.status === 404
@@ -789,7 +835,9 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
         return;
       }
 
+      setUserFullName(trimmedFullName);
       setUserEmail(trimmedEmail);
+      setUserContactNumber(trimmedContactNumber);
       setIsRewardClaimed(true);
       // Celebratory burst on claim confirmation
       confetti({
@@ -800,7 +848,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
         zIndex: 150,
       });
     } catch {
-      setEmailError('Network error while submitting your claim. Please try again.');
+      setClaimError('Network error while submitting your claim. Please try again.');
     } finally {
       setIsSubmittingClaim(false);
     }
@@ -1368,7 +1416,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
       {/* CONGRATULATORY REWARDS MODAL (When user gets 5/5 correct answers) */}
       {showRewardModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
-          <div className="relative w-full max-w-[320px] sm:max-w-[340px] max-h-[92dvh] overflow-y-auto bg-white rounded-[28px] sm:rounded-[36px] shadow-[0_20px_60px_-10px_rgba(0,0,0,0.4)] p-5 sm:p-7 pt-5 pb-6 text-center border border-white/80 animate-in zoom-in-95 duration-250 my-auto">
+          <div className="relative w-full max-w-[350px] sm:max-w-[390px] max-h-[92dvh] overflow-y-auto bg-white rounded-[28px] sm:rounded-[36px] shadow-[0_20px_60px_-10px_rgba(0,0,0,0.4)] p-5 sm:p-7 pt-5 pb-6 text-center border border-white/80 animate-in zoom-in-95 duration-250 my-auto select-text">
             
             {/* Close button */}
             <button
@@ -1385,21 +1433,21 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
               <div className="flex flex-col items-center">
                 {/* Golden Trophy & Sparkles Illustration matching reference image */}
                 <div className="w-full flex justify-center pt-1 pb-2">
-                  <TrophySparkleIcon />
+                  <TrophySparkleIcon className="w-32 sm:w-36 h-auto overflow-visible select-none pointer-events-none drop-shadow-sm" />
                 </div>
 
-                {/* Celebration Heading (custom text, not copied from image) */}
-                <h3 className="text-2xl sm:text-[26px] font-black text-slate-800 tracking-tight mt-1 mb-1.5">
+                {/* Celebration Heading */}
+                <h3 className="text-2xl sm:text-[26px] font-black text-slate-800 tracking-tight mt-0.5 mb-1">
                   Outstanding!
                 </h3>
 
                 {/* Subtext description */}
-                <p className="text-xs sm:text-[13px] text-slate-500 font-medium leading-relaxed max-w-[260px] mx-auto mb-3">
-                  Enter your email for a chance to get rewarded! Follow our social media pages for weekly winner announcements.
+                <p className="text-xs sm:text-[13px] text-slate-500 font-medium leading-relaxed max-w-[290px] mx-auto mb-3">
+                  Enter your details for a chance to get rewarded! Follow our social media pages for weekly winner announcements.
                 </p>
 
                 {/* Social Media Icon Links */}
-                <div className="flex items-center justify-center gap-3.5 mb-4">
+                <div className="flex items-center justify-center gap-3.5 mb-3.5">
                   {SOCIAL_MEDIA_LINKS.map((social) => (
                     <a
                       key={social.name}
@@ -1419,31 +1467,95 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
                   ))}
                 </div>
 
-                {/* Email Input Field & Orange Gradient Pill Button */}
-                <form onSubmit={handleClaimRewardSubmit} className="w-full space-y-3">
-                  <div className="w-full text-left">
+                {/* Winner Details & Privacy Consent Form */}
+                <form onSubmit={handleClaimRewardSubmit} className="w-full space-y-2.5 text-left">
+                  <div>
+                    <input
+                      type="text"
+                      value={userFullName}
+                      onChange={(e) => {
+                        setUserFullName(e.target.value);
+                        if (claimError) setClaimError('');
+                      }}
+                      placeholder="Full Name"
+                      autoComplete="name"
+                      maxLength={120}
+                      required
+                      disabled={isSubmittingClaim}
+                      aria-label="Full Name"
+                      className="w-full px-4 py-2.5 rounded-full bg-slate-50 border border-slate-200 focus:border-amber-400 focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/30 transition-all text-center font-medium shadow-inner disabled:opacity-60"
+                    />
+                  </div>
+
+                  <div>
                     <input
                       type="email"
                       value={userEmail}
                       onChange={(e) => {
                         setUserEmail(e.target.value);
-                        if (emailError) setEmailError('');
+                        if (claimError) setClaimError('');
                       }}
-                      placeholder="Enter your email address..."
+                      placeholder="Email Address"
+                      autoComplete="email"
                       required
                       disabled={isSubmittingClaim}
+                      aria-label="Email Address"
                       className="w-full px-4 py-2.5 rounded-full bg-slate-50 border border-slate-200 focus:border-amber-400 focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/30 transition-all text-center font-medium shadow-inner disabled:opacity-60"
                     />
-                    {emailError && (
-                      <p className="text-[11px] text-rose-500 font-bold mt-1 text-center">{emailError}</p>
-                    )}
                   </div>
 
-                  {/* Vibrant Orange Gradient Pill Button matching image */}
+                  <div>
+                    <input
+                      type="tel"
+                      value={userContactNumber}
+                      onChange={(e) => {
+                        setUserContactNumber(e.target.value);
+                        if (claimError) setClaimError('');
+                      }}
+                      placeholder="Contact Number (e.g. 0917 123 4567)"
+                      autoComplete="tel"
+                      maxLength={24}
+                      required
+                      disabled={isSubmittingClaim}
+                      aria-label="Contact Number"
+                      className="w-full px-4 py-2.5 rounded-full bg-slate-50 border border-slate-200 focus:border-amber-400 focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/30 transition-all text-center font-medium shadow-inner disabled:opacity-60"
+                    />
+                  </div>
+
+                  {/* Data Privacy Act of 2012 (RA 10173) Consent Checkbox */}
+                  <label
+                    htmlFor="quiz-privacy-consent"
+                    className="flex items-start gap-2.5 rounded-2xl bg-slate-50 border border-slate-200/90 px-3 py-2.5 cursor-pointer hover:border-amber-300 transition-colors"
+                  >
+                    <input
+                      id="quiz-privacy-consent"
+                      type="checkbox"
+                      checked={privacyConsent}
+                      onChange={(e) => {
+                        setPrivacyConsent(e.target.checked);
+                        if (claimError) setClaimError('');
+                      }}
+                      required
+                      disabled={isSubmittingClaim}
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-amber-500 focus:ring-amber-400 accent-[#ff6b00] shrink-0 cursor-pointer disabled:opacity-60"
+                    />
+                    <span className="text-[11px] leading-snug text-slate-600 font-medium">
+                      I allow Music Max to collect and process my name, email address, and contact number for entry verification and winner notification in accordance with the{' '}
+                      <strong className="text-slate-800 font-bold">Data Privacy Act of 2012 (RA 10173)</strong>.
+                    </span>
+                  </label>
+
+                  {claimError && (
+                    <p className="text-[11px] text-rose-500 font-bold text-center px-1">
+                      {claimError}
+                    </p>
+                  )}
+
+                  {/* Vibrant Orange Gradient Pill Button */}
                   <button
                     type="submit"
                     disabled={isSubmittingClaim}
-                    className="w-full py-3 sm:py-3.5 px-6 rounded-full font-extrabold text-xs sm:text-sm tracking-wider text-white bg-gradient-to-b from-[#ffb400] to-[#ff6b00] hover:from-[#ffbe1a] hover:to-[#ff7711] shadow-[0_8px_20px_rgba(255,120,0,0.38)] transition-all transform active:scale-95 cursor-pointer uppercase disabled:opacity-70 disabled:cursor-not-allowed"
+                    className="w-full py-3 sm:py-3.5 px-6 rounded-full font-extrabold text-xs sm:text-sm tracking-wider text-white bg-gradient-to-b from-[#ffb400] to-[#ff6b00] hover:from-[#ffbe1a] hover:to-[#ff7711] shadow-[0_8px_20px_rgba(255,120,0,0.38)] transition-all transform active:scale-95 cursor-pointer uppercase disabled:opacity-70 disabled:cursor-not-allowed mt-1"
                   >
                     {isSubmittingClaim ? 'SUBMITTING...' : 'CLAIM REWARD'}
                   </button>
@@ -1459,10 +1571,15 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({ isActivePage = fal
                 <h3 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight mt-1 mb-1">
                   Entry Submitted!
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed max-w-[260px] mx-auto mb-3">
-                  We've sent an entry confirmation to:
-                  <span className="block font-bold text-amber-600 mt-1 mb-2 break-all bg-amber-50 py-1 px-2.5 rounded-lg border border-amber-200/80">
+                <p className="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed max-w-[290px] mx-auto mb-3">
+                  Thank you, <strong className="text-slate-700">{userFullName}</strong>! We&apos;ve sent an entry confirmation to:
+                  <span className="block font-bold text-amber-600 mt-1.5 mb-2 break-all bg-amber-50 py-1.5 px-3 rounded-xl border border-amber-200/80 text-xs">
                     {userEmail}
+                    {userContactNumber && (
+                      <span className="block text-[11px] text-slate-600 font-semibold mt-0.5">
+                        {userContactNumber}
+                      </span>
+                    )}
                   </span>
                   Follow our social media pages for weekly winner announcements.
                 </p>

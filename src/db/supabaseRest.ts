@@ -136,26 +136,67 @@ export async function insertWinnerViaSupabaseRest(
   config: SupabaseRestConfig,
   input: CreateWinnerInput
 ): Promise<{ id: number | null }> {
+  const fullPayload = {
+    user_id: input.userId ?? null,
+    full_name: input.fullName,
+    email: input.email,
+    contact_number: input.contactNumber,
+    privacy_consent: input.privacyConsent,
+    category_key: input.categoryKey,
+    week_number: input.weekNumber,
+    week_label: input.weekLabel,
+    score: input.score,
+    total_questions: input.totalQuestions,
+    notification_sent: false,
+  };
+
   const response = await fetch(`${config.url}/rest/v1/winners`, {
     method: 'POST',
     headers: buildSupabaseHeaders(config, {
       'Content-Type': 'application/json',
       Prefer: 'return=minimal',
     }),
-    body: JSON.stringify({
-      user_id: input.userId ?? null,
-      email: input.email,
-      category_key: input.categoryKey,
-      week_number: input.weekNumber,
-      week_label: input.weekLabel,
-      score: input.score,
-      total_questions: input.totalQuestions,
-      notification_sent: false,
-    }),
+    body: JSON.stringify(fullPayload),
   });
 
   const text = await response.text();
   if (!response.ok) {
+    // If Supabase winners table doesn't yet have the new optional columns, retry with base columns
+    if (
+      text.includes('PGRST204') ||
+      text.includes('42703') ||
+      text.includes('full_name') ||
+      text.includes('contact_number') ||
+      text.includes('privacy_consent')
+    ) {
+      console.warn(
+        'Supabase winners table is missing full_name/contact_number/privacy_consent columns; retrying base insert.'
+      );
+      const fallbackResponse = await fetch(`${config.url}/rest/v1/winners`, {
+        method: 'POST',
+        headers: buildSupabaseHeaders(config, {
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal',
+        }),
+        body: JSON.stringify({
+          user_id: input.userId ?? null,
+          email: input.email,
+          category_key: input.categoryKey,
+          week_number: input.weekNumber,
+          week_label: input.weekLabel,
+          score: input.score,
+          total_questions: input.totalQuestions,
+          notification_sent: false,
+        }),
+      });
+      const fallbackText = await fallbackResponse.text();
+      if (fallbackResponse.ok) {
+        return { id: null };
+      }
+      console.error('Supabase REST fallback insert failed:', fallbackResponse.status, fallbackText);
+      throw new Error(mapSupabaseRestError(fallbackResponse.status, fallbackText));
+    }
+
     console.error('Supabase REST insert failed:', response.status, text);
     throw new Error(mapSupabaseRestError(response.status, text));
   }

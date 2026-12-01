@@ -18,7 +18,10 @@ export const users = pgTable('users', {
 export const winners = pgTable('winners', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').references(() => users.id),
+  fullName: text('full_name'),
   email: text('email').notNull(),
+  contactNumber: text('contact_number'),
+  privacyConsent: boolean('privacy_consent').default(false).notNull(),
   categoryKey: text('category_key').notNull(),
   weekNumber: integer('week_number').notNull(),
   weekLabel: text('week_label').notNull(),
