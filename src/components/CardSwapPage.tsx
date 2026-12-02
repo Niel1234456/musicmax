@@ -161,6 +161,11 @@ const REGIONAL_INDIE_CARDS_MAP: Record<RegionalTabId, OpmCardItem[]> = {
     { rankNumber: 25, isPosterCard: true, title: 'Regional & Indie Standouts: South Luzon', artist: 'Unique Salonga', genre: 'South Luzon · #25', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: South Luzon #25.', image: '/assets/aistudio/25_a2ddec54.png' }
   ],
   Visayas: [
+    { rankNumber: 1, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Skusta Clee', genre: 'Visayas · #1', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #1.', image: '/assets/aistudio/1_77bd55ab.png' },
+    { rankNumber: 2, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'NOBITA', genre: 'Visayas · #2', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #2.', image: '/assets/aistudio/2_58e25f4c.png' },
+    { rankNumber: 3, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'I Belong to the Zoo', genre: 'Visayas · #3', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #3.', image: '/assets/aistudio/3_13b89622.png' },
+    { rankNumber: 4, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'BGYO', genre: 'Visayas · #4', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #4.', image: '/assets/aistudio/4_4d496614.png' },
+    { rankNumber: 5, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Rob Deniel', genre: 'Visayas · #5', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #5.', image: '/assets/aistudio/5_4f0b72a7.png' },
     { rankNumber: 6, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Alamat', genre: 'Visayas · #6', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #6.', image: '/assets/aistudio/6_1e475e61.png' },
     { rankNumber: 7, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'fitterkarma', genre: 'Visayas · #7', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #7.', image: '/assets/aistudio/7_5bd57cfb.png' },
     { rankNumber: 8, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Silent Sanctuary', genre: 'Visayas · #8', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #8.', image: '/assets/aistudio/8_76094bbe.png' },
