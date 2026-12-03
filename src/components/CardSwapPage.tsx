@@ -3,11 +3,16 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, ChevronRight, Layers, LayoutGrid, Lock, X } from 'lucide-react';
 import RotatingText, { RotatingTextRef } from './RotatingText';
 import { getArtistAvatar } from '../utils/artistAvatars';
+import {
+  isImagePreloaded,
+  markImageLoaded,
+  preloadImageBatch,
+} from '../utils/imagePreloader';
 import fourthWallLogoImg from '../assets/images/public/1794575881440531.png';
 import coverEmergingImg from '../assets/images/public/Cover.png';
 import coverEstablishedImg from '../assets/images/public/Cover 1.png';
@@ -491,6 +496,162 @@ const RANK_CALCULATION_STEPS: RankingCriterion[] = [
   }
 ];
 
+const PRELOAD_REGIONAL_TABS: readonly RegionalTabId[] = [
+  'North Luzon',
+  'South Luzon',
+  'Visayas',
+];
+
+function getVisibleRegionalCardsForRegion(
+  region: RegionalTabId,
+  nowMs: number
+): OpmCardItem[] {
+  const rawRegionalCards = REGIONAL_INDIE_CARDS_MAP[region] || [];
+
+  if (region === 'South Luzon') {
+    if (nowMs < SOUTH_LUZON_WAVE_1_UNLOCK_MS) return [];
+    if (nowMs < SOUTH_LUZON_WAVE_2_UNLOCK_MS) {
+      return rawRegionalCards.filter((card) => {
+        const rank = card.rankNumber ?? 0;
+        return rank >= 16 && rank <= 25;
+      });
+    }
+    return rawRegionalCards;
+  }
+
+  if (region === 'Visayas') {
+    if (nowMs < VISAYAS_WAVE_2_UNLOCK_MS) {
+      return rawRegionalCards.filter((card) => {
+        const rank = card.rankNumber ?? 0;
+        return rank >= 16 && rank <= 25;
+      });
+    }
+    return rawRegionalCards;
+  }
+
+  return rawRegionalCards;
+}
+
+export function preloadRegionImages(
+  region: RegionalTabId,
+  highPriority = true,
+  nowMs = Date.now()
+): void {
+  if (isRegionalTabCurrentlyLocked(region, nowMs)) return;
+  const visibleCards = getVisibleRegionalCardsForRegion(region, nowMs);
+  if (visibleCards.length === 0) return;
+  preloadImageBatch(
+    visibleCards.map((card) => card.image),
+    highPriority
+  );
+}
+
+export function preloadOpmEncoreImages(): void {
+  const nowMs = Date.now();
+
+  // Prioritize the 3 main OPM Encore category covers first
+  preloadImageBatch(
+    CATEGORY_CARDS_META.map((cat) => cat.coverImage),
+    true
+  );
+
+  // Collect unlocked regional poster cards for North Luzon, South Luzon, and Visayas
+  const unlockedLists = PRELOAD_REGIONAL_TABS.filter(
+    (region) => !isRegionalTabCurrentlyLocked(region, nowMs)
+  ).map((region) => getVisibleRegionalCardsForRegion(region, nowMs));
+
+  if (unlockedLists.length === 0) return;
+
+  const maxLen = Math.max(...unlockedLists.map((list) => list.length));
+  const topPriorityUrls: string[] = [];
+  const remainingUrls: string[] = [];
+
+  // Interleave top 10 cards across all 3 regions first so every tab's first screenful paints immediately
+  for (let i = 0; i < maxLen; i += 1) {
+    for (const list of unlockedLists) {
+      const card = list[i];
+      if (!card?.image) continue;
+      if (i < 10) {
+        topPriorityUrls.push(card.image);
+      } else {
+        remainingUrls.push(card.image);
+      }
+    }
+  }
+
+  if (topPriorityUrls.length > 0) {
+    preloadImageBatch(topPriorityUrls, false);
+  }
+  if (remainingUrls.length > 0) {
+    preloadImageBatch(remainingUrls, false);
+  }
+}
+
+interface PosterImageProps {
+  src: string;
+  alt: string;
+  className?: string;
+  fetchPriority?: 'high' | 'low' | 'auto';
+}
+
+const PosterImage: React.FC<PosterImageProps> = ({
+  src,
+  alt,
+  className = '',
+  fetchPriority = 'auto',
+}) => {
+  const imgRef = useRef<HTMLImageElement>(null);
+  const wasPreloadedRef = useRef<boolean>(isImagePreloaded(src));
+  const [isLoaded, setIsLoaded] = useState<boolean>(() => isImagePreloaded(src));
+
+  useLayoutEffect(() => {
+    const preloaded = isImagePreloaded(src);
+    wasPreloadedRef.current = preloaded;
+
+    if (preloaded) {
+      setIsLoaded(true);
+      return;
+    }
+
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      markImageLoaded(src);
+      setIsLoaded(true);
+    } else {
+      setIsLoaded(false);
+    }
+  }, [src]);
+
+  return (
+    <>
+      {!isLoaded && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 animate-pulse bg-gradient-to-br from-neutral-800/95 via-neutral-900 to-neutral-950"
+        />
+      )}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        loading="eager"
+        decoding="async"
+        fetchPriority={fetchPriority}
+        onLoad={() => {
+          markImageLoaded(src);
+          setIsLoaded(true);
+        }}
+        onError={() => {
+          setIsLoaded(true);
+        }}
+        className={`${className} ${
+          wasPreloadedRef.current ? 'opacity-100' : isLoaded ? 'opacity-100 transition-opacity duration-200' : 'opacity-0'
+        }`}
+      />
+    </>
+  );
+};
+
 export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true }) => {
   const rotatingTextRef = useRef<RotatingTextRef>(null);
   const [selectedCategory, setSelectedCategory] = useState<CategoryId | null>(null);
@@ -585,25 +746,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
     selectedCategory === 'Regional & Indie Standouts' &&
     !scheduledReleaseDate &&
     isRegionalTabCurrentlyLocked(activeRegionalTab, nowMs);
-  const rawRegionalCards = REGIONAL_INDIE_CARDS_MAP[activeRegionalTab] || [];
-  const visibleRegionalCards =
-    activeRegionalTab === 'South Luzon'
-      ? nowMs < SOUTH_LUZON_WAVE_1_UNLOCK_MS
-        ? []
-        : nowMs < SOUTH_LUZON_WAVE_2_UNLOCK_MS
-          ? rawRegionalCards.filter((card) => {
-              const rank = card.rankNumber ?? 0;
-              return rank >= 16 && rank <= 25;
-            })
-          : rawRegionalCards
-      : activeRegionalTab === 'Visayas'
-        ? nowMs < VISAYAS_WAVE_2_UNLOCK_MS
-          ? rawRegionalCards.filter((card) => {
-              const rank = card.rankNumber ?? 0;
-              return rank >= 16 && rank <= 25;
-            })
-          : rawRegionalCards
-        : rawRegionalCards;
+  const visibleRegionalCards = getVisibleRegionalCardsForRegion(activeRegionalTab, nowMs);
   const cards =
     selectedCategory === 'Regional & Indie Standouts'
       ? visibleRegionalCards
@@ -684,6 +827,35 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
   const isGlassVisible = sequencePhase !== 'idle';
   const isCardsVisible = sequencePhase === 'collected' || sequencePhase === 'scattered';
   const isScattered = sequencePhase === 'scattered';
+
+  // Ensure OPM Encore covers + regional North Luzon, South Luzon, and Visayas images preload automatically
+  useEffect(() => {
+    if (isGlassVisible || isActivePage) {
+      preloadOpmEncoreImages();
+    }
+  }, [isGlassVisible, isActivePage]);
+
+  // Boost currently viewed category / regional tab images to the front of the preload queue
+  useEffect(() => {
+    if (selectedCategory === 'Regional & Indie Standouts' && !scheduledReleaseDate && !isRegionalTabLocked) {
+      preloadImageBatch(
+        cards.map((card) => card.image),
+        true
+      );
+    }
+  }, [selectedCategory, activeRegionalTab, scheduledReleaseDate, isRegionalTabLocked, cards]);
+
+  // Prioritize active and neighboring carousel cards when browsing 3D carousel
+  useEffect(() => {
+    if (selectedCategory === null || artistViewMode !== 'carousel' || cards.length === 0) return;
+    const priorityImages: string[] = [];
+    for (let offset = -2; offset <= 2; offset += 1) {
+      const idx = ((safeCurrentIndex + offset) % cards.length + cards.length) % cards.length;
+      const img = cards[idx]?.image;
+      if (img) priorityImages.push(img);
+    }
+    preloadImageBatch(priorityImages, true);
+  }, [selectedCategory, artistViewMode, safeCurrentIndex, cards]);
 
   useEffect(() => {
     if (isActivePage) {
@@ -959,6 +1131,8 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                       type="button"
                       role="tab"
                       aria-selected={isActiveRegion}
+                      onMouseEnter={() => preloadRegionImages(region, true, nowMs)}
+                      onFocus={() => preloadRegionImages(region, true, nowMs)}
                       onClick={() => handleRegionalTabSelect(region)}
                       className={`inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[clamp(8.5px,2.5vw,10.5px)] sm:text-xs tracking-[0.02em] sm:tracking-wider uppercase transition-all duration-200 cursor-pointer border whitespace-nowrap shrink-0 ${
                         isActiveRegion
@@ -1110,9 +1284,10 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                         >
                           {/* Full-bleed Clear Photography/Artwork */}
                           <div className="absolute inset-0 w-full h-full">
-                            <img
+                            <PosterImage
                               src={catMeta.coverImage}
                               alt={catMeta.id}
+                              fetchPriority="high"
                               className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                             />
                           </div>
@@ -1202,9 +1377,10 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                       >
                         {/* Full-bleed Clear Photography/Artwork */}
                         <div className="absolute inset-0 w-full h-full">
-                          <img
+                          <PosterImage
                             src={catMeta.coverImage}
                             alt={catMeta.id}
+                            fetchPriority="high"
                             className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                           />
                         </div>
@@ -1321,9 +1497,10 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                       } rounded-2xl overflow-hidden border border-white/20 hover:border-orange-400 bg-neutral-900 shadow-lg flex flex-col justify-between text-left transition-all duration-300 hover:-translate-y-1 cursor-pointer`}
                     >
                       <div className="absolute inset-0">
-                        <img
+                        <PosterImage
                           src={card.image}
                           alt={`${card.artist} #${displayRank}`}
+                          fetchPriority={idx < 10 ? 'high' : 'auto'}
                           className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                         />
                         {!card.isPosterCard && (
@@ -1460,9 +1637,10 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
                     >
                       {/* Background Image */}
                       <div className="absolute inset-0 w-full h-full">
-                        <img
+                        <PosterImage
                           src={card.image}
                           alt={`${card.artist} #${displayRank}`}
+                          fetchPriority={absOffset <= 1 ? 'high' : 'auto'}
                           className={`w-full h-full object-cover object-center transition-all duration-700 ${
                             isCenter ? 'blur-0' : absOffset === 1 ? 'blur-[1px]' : 'blur-[2px]'
                           }`}

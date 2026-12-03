@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 
 import mxLogoImg from './assets/images/public/MX logo - alt2 1.png';
 import { PhilippineMapPage } from './components/PhilippineMapPage';
-import { CardSwapPage } from './components/CardSwapPage';
+import { CardSwapPage, preloadOpmEncoreImages } from './components/CardSwapPage';
 import { MiniGamesPage } from './components/MiniGamesPage';
 import { Navbar } from './components/Navbar';
 import { StrokeText } from './components/StrokeText';
@@ -126,6 +126,33 @@ export default function App() {
 
     return () => clearTimeout(timer);
   }, []);
+
+  // Silently preload OPM Encore covers and regional posters during idle time once intro completes
+  useEffect(() => {
+    if (isAdminRoute || !isIntroComplete) return;
+
+    type IdleWindow = Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    const win = window as IdleWindow;
+
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(() => {
+        preloadOpmEncoreImages();
+      }, { timeout: 1200 });
+      return () => {
+        if (typeof win.cancelIdleCallback === 'function') {
+          win.cancelIdleCallback(idleId);
+        }
+      };
+    }
+
+    const timer = window.setTimeout(() => {
+      preloadOpmEncoreImages();
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [isAdminRoute, isIntroComplete]);
 
   // Smooth scroll to target section
   const scrollToSection = useCallback((id: string) => {
