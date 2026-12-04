@@ -11,12 +11,39 @@ import { FoldText } from './components/FoldText';
 import { Footer } from './components/Footer';
 import { AdminPage } from './components/AdminPage';
 
-const SECTION_IDS = ['hero', 'card-swap-page', 'ph-map', 'mini-games'];
+const SECTION_IDS = ['hero', 'card-swap-page', 'ph-map', 'mini-games'] as const;
 const SECTION_PAGE_KEYS = ['home', 'opm-encore', 'opm-map', 'mini-games'] as const;
+const SECTION_ROUTES = ['/home', '/opm-encore', '/map', '/mini-games'] as const;
+const SECTION_TITLES = [
+  'Home | MusicMax - The Home of OPM',
+  'OPM Encore | MusicMax - The Home of OPM',
+  'Map | MusicMax - The Home of OPM',
+  'Mini Games | MusicMax - The Home of OPM',
+] as const;
+
+function normalizeRoutePath(pathname: string): string {
+  return pathname.toLowerCase().replace(/\/+$/, '') || '/';
+}
 
 function isAdminRoutePath(pathname: string): boolean {
-  const normalized = pathname.replace(/\/+$/, '') || '/';
-  return normalized === '/admin';
+  return normalizeRoutePath(pathname) === '/admin';
+}
+
+function resolveSectionIndexFromPath(pathname: string): number {
+  const normalized = normalizeRoutePath(pathname);
+  switch (normalized) {
+    case '/opm-encore':
+      return 1;
+    case '/map':
+    case '/opm-map':
+      return 2;
+    case '/mini-games':
+      return 3;
+    case '/home':
+    case '/':
+    default:
+      return 0;
+  }
 }
 
 function getOrCreateVisitorId(): string {
@@ -38,35 +65,96 @@ function getOrCreateVisitorId(): string {
 }
 
 export default function App() {
-  const [pathname, setPathname] = useState<string>(() =>
-    typeof window !== 'undefined' ? window.location.pathname : '/'
-  );
+  const initialPathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+  const initialNormalizedPath = normalizeRoutePath(initialPathname);
+  const initialIsAdminRoute = isAdminRoutePath(initialPathname);
+  const initialRouteIndex = initialIsAdminRoute ? 0 : resolveSectionIndexFromPath(initialPathname);
+  const isDirectPageRoute = !initialIsAdminRoute && initialNormalizedPath !== '/';
+
+  const [pathname, setPathname] = useState<string>(initialPathname);
   const isAdminRoute = isAdminRoutePath(pathname);
 
-  // Active section index for navigation indicator (0 = Hero, 1 = CardSwap, 2 = Map, 3 = MiniGames)
-  const [activeIndex, setActiveIndex] = useState(0);
+  // Active section index for navigation indicator (0 = Home, 1 = OPM Encore, 2 = Map, 3 = Mini Games)
+  const [activeIndex, setActiveIndex] = useState<number>(initialRouteIndex);
 
-  const [showIntroOverlay, setShowIntroOverlay] = useState(true);
-  const [isIntroComplete, setIsIntroComplete] = useState(false);
-  const [isSentenceOneComplete, setIsSentenceOneComplete] = useState(false);
-  const [isSentenceTwoComplete, setIsSentenceTwoComplete] = useState(false);
+  const [showIntroOverlay, setShowIntroOverlay] = useState<boolean>(() => !isDirectPageRoute && !initialIsAdminRoute);
+  const [isIntroComplete, setIsIntroComplete] = useState<boolean>(() => isDirectPageRoute || initialIsAdminRoute);
+  const [isSentenceOneComplete, setIsSentenceOneComplete] = useState<boolean>(() => isDirectPageRoute || initialIsAdminRoute);
+  const [isSentenceTwoComplete, setIsSentenceTwoComplete] = useState<boolean>(() => isDirectPageRoute || initialIsAdminRoute);
   const headerLogoRef = useRef<HTMLImageElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const introLogoRef = useRef<HTMLImageElement>(null);
   const trackedPagesInSessionRef = useRef<Set<string>>(new Set());
+  const pendingScrollTargetRef = useRef<{ index: number; expiresAt: number } | null>(
+    initialRouteIndex > 0 ? { index: initialRouteIndex, expiresAt: Date.now() + 1200 } : null
+  );
+  const hasMountedRouteJumpRef = useRef(false);
+
+  // Sync browser document title with active route
+  useEffect(() => {
+    if (isAdminRoute) {
+      document.title = 'Admin Insights | MusicMax - The Home of OPM';
+      return;
+    }
+    document.title = SECTION_TITLES[activeIndex] ?? 'MusicMax - The Home of OPM';
+  }, [activeIndex, isAdminRoute]);
+
+  // Jump directly to the requested route section on initial page load (e.g. /opm-encore, /map, /mini-games)
+  useEffect(() => {
+    if (hasMountedRouteJumpRef.current || isAdminRoute || initialRouteIndex <= 0) {
+      return;
+    }
+    hasMountedRouteJumpRef.current = true;
+    const targetId = SECTION_IDS[initialRouteIndex];
+    const rafId = window.requestAnimationFrame(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        pendingScrollTargetRef.current = {
+          index: initialRouteIndex,
+          expiresAt: Date.now() + 800,
+        };
+        window.scrollTo({ top: el.offsetTop, behavior: 'instant' as ScrollBehavior });
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isAdminRoute, initialRouteIndex]);
 
   useEffect(() => {
     const handlePopState = () => {
-      setPathname(window.location.pathname);
+      const nextPath = window.location.pathname;
+      setPathname(nextPath);
+      if (isAdminRoutePath(nextPath)) return;
+
+      const targetIdx = resolveSectionIndexFromPath(nextPath);
+      setShowIntroOverlay(false);
+      setIsIntroComplete(true);
+      setIsSentenceOneComplete(true);
+      setIsSentenceTwoComplete(true);
+      setActiveIndex(targetIdx);
+
+      const targetId = SECTION_IDS[targetIdx];
+      const el = targetId ? document.getElementById(targetId) : null;
+      if (el) {
+        pendingScrollTargetRef.current = {
+          index: targetIdx,
+          expiresAt: Date.now() + 1200,
+        };
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const navigateBackToSite = useCallback(() => {
-    window.history.pushState({}, '', '/');
-    setPathname('/');
-    window.scrollTo({ top: 0 });
+    window.history.pushState({}, '', '/home');
+    setPathname('/home');
+    setShowIntroOverlay(false);
+    setIsIntroComplete(true);
+    setIsSentenceOneComplete(true);
+    setIsSentenceTwoComplete(true);
+    setActiveIndex(0);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
   const handleSentenceTwoComplete = useCallback(() => {
@@ -84,6 +172,8 @@ export default function App() {
   }, [isSentenceOneComplete, isSentenceTwoComplete]);
 
   useEffect(() => {
+    if (isAdminRoute || !showIntroOverlay) return;
+
     // 3-second timer before initiating smooth glide transition to upper-left header logo
     const timer = setTimeout(() => {
       const targetEl = headerLogoRef.current;
@@ -125,7 +215,7 @@ export default function App() {
     }, 3000); // 3 seconds centered
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [isAdminRoute, showIntroOverlay]);
 
   // Silently preload OPM Encore covers and regional posters during idle time once intro completes
   useEffect(() => {
@@ -154,22 +244,29 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [isAdminRoute, isIntroComplete]);
 
-  // Smooth scroll to target section
+  // Smooth scroll to target section and update URL route
   const scrollToSection = useCallback((id: string) => {
+    const targetIdx = SECTION_IDS.indexOf(id as (typeof SECTION_IDS)[number]);
+    if (targetIdx !== -1) {
+      const targetRoute = SECTION_ROUTES[targetIdx] ?? '/home';
+      pendingScrollTargetRef.current = {
+        index: targetIdx,
+        expiresAt: Date.now() + 1200,
+      };
+      setActiveIndex(targetIdx);
+      if (normalizeRoutePath(window.location.pathname) !== targetRoute) {
+        window.history.pushState({}, '', targetRoute);
+        setPathname(targetRoute);
+      }
+    }
+
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
     }
   }, []);
 
-  const goToSectionIndex = useCallback((index: number) => {
-    const targetId = SECTION_IDS[index];
-    if (targetId) {
-      scrollToSection(targetId);
-    }
-  }, [scrollToSection]);
-
-  // Track active section based on scroll position
+  // Track active section based on scroll position and keep browser URL route synced
   useEffect(() => {
     if (isAdminRoute) return;
 
@@ -186,7 +283,26 @@ export default function App() {
           }
         }
       }
+
+      const pending = pendingScrollTargetRef.current;
+      if (pending) {
+        if (currentIdx !== pending.index && Date.now() < pending.expiresAt) {
+          return;
+        }
+        pendingScrollTargetRef.current = null;
+      }
+
       setActiveIndex(currentIdx);
+
+      const currentNormalized = normalizeRoutePath(window.location.pathname);
+      const targetRoute = SECTION_ROUTES[currentIdx] ?? '/home';
+
+      // Preserve '/' on initial top view, otherwise keep URL matched to the visible section route
+      const shouldKeepRootSlash = currentIdx === 0 && currentNormalized === '/';
+      if (!shouldKeepRootSlash && currentNormalized !== targetRoute) {
+        window.history.replaceState({}, '', targetRoute);
+        setPathname(targetRoute);
+      }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });

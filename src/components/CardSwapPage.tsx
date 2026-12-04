@@ -99,6 +99,7 @@ const LOCKED_REGIONAL_TABS: ReadonlySet<RegionalTabId> = new Set();
 const SOUTH_LUZON_WAVE_1_UNLOCK_MS = new Date('2026-11-27T12:00:00+08:00').getTime();
 const SOUTH_LUZON_WAVE_2_UNLOCK_MS = new Date('2026-11-27T18:00:00+08:00').getTime();
 const VISAYAS_WAVE_2_UNLOCK_MS = new Date('2026-11-30T18:00:00+08:00').getTime();
+const MINDANAO_WAVE_2_UNLOCK_MS = new Date('2026-12-04T18:00:00+08:00').getTime();
 
 const isRegionalTabCurrentlyLocked = (region: RegionalTabId, nowMs: number): boolean => {
   if (LOCKED_REGIONAL_TABS.has(region)) return true;
@@ -191,6 +192,16 @@ const REGIONAL_INDIE_CARDS_MAP: Record<RegionalTabId, OpmCardItem[]> = {
     { rankNumber: 25, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Kurt Fick', genre: 'Visayas · #25', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #25.', image: '/assets/aistudio/25_ab0a0360.png' }
   ],
   Mindanao: [
+    { rankNumber: 6, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Silent Sanctuary', genre: 'Mindanao · #6', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #6.', image: '/assets/aistudio/6_42a3fb70.png' },
+    { rankNumber: 7, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Zild Benitez', genre: 'Mindanao · #7', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #7.', image: '/assets/aistudio/7_b6a8f0f0.png' },
+    { rankNumber: 8, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Illest Morena', genre: 'Mindanao · #8', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #8.', image: '/assets/aistudio/8_aaa907c0.png' },
+    { rankNumber: 9, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Hale', genre: 'Mindanao · #9', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #9.', image: '/assets/aistudio/9_9485b23d.png' },
+    { rankNumber: 10, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Orange & Lemons', genre: 'Mindanao · #10', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #10.', image: '/assets/aistudio/10_6dac8b15.png' },
+    { rankNumber: 11, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'The Ridleys', genre: 'Mindanao · #11', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #11.', image: '/assets/aistudio/11_dd7274d7.png' },
+    { rankNumber: 12, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'The Itchyworms', genre: 'Mindanao · #12', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #12.', image: '/assets/aistudio/12_f0260a88.png' },
+    { rankNumber: 13, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Blaster', genre: 'Mindanao · #13', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #13.', image: '/assets/aistudio/13_7595a395.png' },
+    { rankNumber: 14, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Unique Salonga', genre: 'Mindanao · #14', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #14.', image: '/assets/aistudio/14_a35a33e4.png' },
+    { rankNumber: 15, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: "Any Name's Okay", genre: 'Mindanao · #15', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #15.', image: '/assets/aistudio/15_8bb1855c.png' },
     { rankNumber: 16, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Moonstar88', genre: 'Mindanao · #16', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #16.', image: '/assets/aistudio/16_50d925c1.png' },
     { rankNumber: 17, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'juan karlos', genre: 'Mindanao · #17', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #17.', image: '/assets/aistudio/17_7161415c.png' },
     { rankNumber: 18, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'ALLMO$T', genre: 'Mindanao · #18', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #18.', image: '/assets/aistudio/18_eb851830.png' },
@@ -520,6 +531,16 @@ function getVisibleRegionalCardsForRegion(
     return rawRegionalCards;
   }
 
+  if (region === 'Mindanao') {
+    if (nowMs < MINDANAO_WAVE_2_UNLOCK_MS) {
+      return rawRegionalCards.filter((card) => {
+        const rank = card.rankNumber ?? 0;
+        return rank >= 16 && rank <= 25;
+      });
+    }
+    return rawRegionalCards;
+  }
+
   return rawRegionalCards;
 }
 
@@ -705,6 +726,7 @@ export const CardSwapPage: React.FC<CardSwapPageProps> = ({ isActivePage = true 
       SOUTH_LUZON_WAVE_1_UNLOCK_MS,
       SOUTH_LUZON_WAVE_2_UNLOCK_MS,
       VISAYAS_WAVE_2_UNLOCK_MS,
+      MINDANAO_WAVE_2_UNLOCK_MS,
       ...Object.values(CATEGORY_RELEASE_DATES)
         .map((schedule) => schedule?.unlockMs)
         .filter((ms): ms is number => typeof ms === 'number'),

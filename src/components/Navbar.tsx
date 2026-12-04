@@ -50,10 +50,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   const navItems = [
-    { id: 'hero', label: 'HOME', index: 0 },
-    { id: 'card-swap-page', label: 'OPM ENCORE', index: 1 },
-    { id: 'ph-map', label: 'MAP', index: 2 },
-    { id: 'mini-games', label: 'MINI GAMES', index: 3 },
+    { id: 'hero', path: '/home', label: 'HOME', index: 0 },
+    { id: 'card-swap-page', path: '/opm-encore', label: 'OPM ENCORE', index: 1 },
+    { id: 'ph-map', path: '/map', label: 'MAP', index: 2 },
+    { id: 'mini-games', path: '/mini-games', label: 'MINI GAMES', index: 3 },
   ];
 
   const showNavButtons = activeIndex > 0 || isHeaderButtonsVisible;
@@ -67,8 +67,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           : 'bg-transparent'
       }`}>
         {/* Brand Logo */}
-        <div 
-          onClick={() => {
+        <a
+          href="/home"
+          onClick={(e) => {
+            e.preventDefault();
             setMobileMenuOpen(false);
             onNavigate('hero');
           }}
@@ -82,7 +84,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               !isIntroComplete ? 'opacity-0' : 'opacity-100'
             }`}
           />
-        </div>
+        </a>
 
         {/* Desktop & Tablet Header Nav Items */}
         <nav className="hidden md:flex items-center gap-5 lg:gap-8">
@@ -91,9 +93,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             const transitionDelay = showNavButtons && activeIndex === 0 ? `${idx * 110}ms` : '0ms';
 
             return (
-              <button
+              <a
                 key={item.id}
-                onClick={() => onNavigate(item.id)}
+                href={item.path}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate(item.id);
+                }}
                 style={{ transitionDelay }}
                 className={`relative px-2.5 py-1 text-xs lg:text-sm font-[400] tracking-wider uppercase transition-all duration-700 ease-out cursor-pointer whitespace-nowrap ${
                   showNavButtons
@@ -109,7 +115,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {isActive && (
                   <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4/5 h-[2px] bg-gradient-to-r from-amber-400 to-orange-500 rounded-full shadow-[0_0_8px_rgba(249,115,22,0.9)]" />
                 )}
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -135,10 +141,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             {navItems.map((item) => {
               const isActive = activeIndex === item.index;
               return (
-                <button
+                <a
                   key={item.id}
-                  type="button"
-                  onClick={() => {
+                  href={item.path}
+                  onClick={(e) => {
+                    e.preventDefault();
                     setMobileMenuOpen(false);
                     onNavigate(item.id);
                   }}
@@ -152,7 +159,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {isActive && (
                     <span className="w-2 h-2 rounded-full bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.9)]" />
                   )}
-                </button>
+                </a>
               );
             })}
           </div>

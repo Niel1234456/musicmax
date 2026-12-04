@@ -17,10 +17,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocType>(null);
 
   const navLinks = [
-    { id: 'hero', label: 'Home' },
-    { id: 'card-swap-page', label: 'OPM Encore' },
-    { id: 'ph-map', label: 'OPM Map' },
-    { id: 'mini-games', label: 'Mini Games' },
+    { id: 'hero', path: '/home', label: 'Home' },
+    { id: 'card-swap-page', path: '/opm-encore', label: 'OPM Encore' },
+    { id: 'ph-map', path: '/map', label: 'OPM Map' },
+    { id: 'mini-games', path: '/mini-games', label: 'Mini Games' },
   ];
 
   const handleScrollTop = () => {
@@ -70,14 +70,17 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </h3>
               <nav aria-label="Footer navigation" className="flex flex-col gap-2.5">
                 {navLinks.map((link) => (
-                  <button
+                  <a
                     key={link.id}
-                    type="button"
-                    onClick={() => onNavigate(link.id)}
+                    href={link.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate(link.id);
+                    }}
                     className="w-fit text-sm text-white/70 hover:text-orange-400 transition-colors cursor-pointer whitespace-nowrap shrink-0 text-left"
                   >
                     {link.label}
-                  </button>
+                  </a>
                 ))}
               </nav>
             </div>
