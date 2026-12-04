@@ -90,9 +90,7 @@ const REGIONAL_TABS = [
 type RegionalTabId = (typeof REGIONAL_TABS)[number];
 
 const DEFAULT_REGIONAL_TAB: RegionalTabId = 'North Luzon';
-const LOCKED_REGIONAL_TABS: ReadonlySet<RegionalTabId> = new Set([
-  'Mindanao'
-]);
+const LOCKED_REGIONAL_TABS: ReadonlySet<RegionalTabId> = new Set();
 
 // South Luzon scheduled staggered release (Philippine Standard Time, UTC+8)
 // - Before 12:00 PM PHT: South Luzon tab stays locked
@@ -193,21 +191,13 @@ const REGIONAL_INDIE_CARDS_MAP: Record<RegionalTabId, OpmCardItem[]> = {
     { rankNumber: 25, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Kurt Fick', genre: 'Visayas · #25', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #25.', image: '/assets/aistudio/25_ab0a0360.png' }
   ],
   Mindanao: [
-    { title: 'Pagsamo', artist: 'Arthur Nery', genre: 'Cagayan de Oro · Soul / R&B', tagline: 'Mindanao vocal powerhouse with silky neo-soul and nocturnal melodies.', year: '2021', streams: '240M', image: getArtistAvatar('arthur-nery', 'Arthur Nery', 'Solo') },
-    { title: 'Palagi', artist: 'TJ Monterde', genre: 'Cagayan de Oro · Acoustic', tagline: 'Cagayan de Oro balladeer crafting timeless acoustic wedding vows.', year: '2023', streams: '160M', image: getArtistAvatar('tj-monterde', 'TJ Monterde', 'Solo') },
-    { title: 'Mahal Ko o Mahal Ako', artist: 'KZ Tandingan', genre: 'Digos, Davao del Sur · Soul Pop', tagline: 'Mindanao-born Asia’s Soul Supreme dazzling audiences everywhere live.', year: '2014', streams: '290M', image: getArtistAvatar('kz-tandingan', 'KZ Tandingan', 'Solo') },
-    { title: 'Palad', artist: 'Martti Franca', genre: 'Davao · Regional Soul / Pop', tagline: 'Southern Philippines songwriter blending acoustic craft with warm groove.', year: '2022', streams: '12M', image: getArtistAvatar('martti-franca', 'Martti Franca', 'Solo') },
-    { title: 'Hawak', artist: 'DNA', genre: 'Davao · Modern OPM', tagline: 'Contemporary group bringing fresh Mindanao stage chemistry to Davao crowds.', year: '2023', streams: '15M', image: getArtistAvatar('dna', 'DNA', 'Group') },
-    { title: 'Raining in Manila', artist: 'Lola Amour', genre: 'Davao / CDO · Brass Rock', tagline: 'Horn-driven funk rock powerhouse lighting up Davao and CDO festivals.', year: '2023', streams: '230M', image: getArtistAvatar('lola-amour', 'Lola Amour', 'Group') },
-    { title: 'Kung \'Di Rin Lang Ikaw', artist: 'December Avenue', genre: 'Mindanao · Alt Rock', tagline: 'Packing massive arenas across Davao, CDO, General Santos, and Butuan.', year: '2018', streams: '900M', image: getArtistAvatar('december-avenue', 'December Avenue', 'Group') },
-    { title: 'Araw-Araw', artist: 'Ben&Ben', genre: 'Davao / Zamboanga · Folk Pop', tagline: 'Nine-piece folk phenomenon drawing unforgettable Mindanao sing-alongs.', year: '2019', streams: '420M', image: getArtistAvatar('ben-and-ben', 'Ben and Ben', 'Group') },
-    { title: 'Halaga', artist: 'Parokya ni Edgar', genre: 'Mindanao · Pinoy Rock', tagline: 'Enduring rock icons uniting generations across Davao, CDO, and Iligan.', year: '1999', streams: '700M', image: getArtistAvatar('parokya-ni-edgar', 'Parokya Ni Edgar', 'Group') },
-    { title: 'Jeepney', artist: 'Sponge Cola', genre: 'Davao / GenSan · Arena Rock', tagline: 'High-octane stadium rock uniting southern audiences across Mindanao.', year: '2004', streams: '340M', image: getArtistAvatar('sponge-cola', 'Sponge Cola', 'Group') },
-    { title: 'Magbalik', artist: 'Callalily', genre: 'Cotabato · Pop Rock', tagline: 'Arena sing-along rock anthems echoed across Cotabato and southern plazas.', year: '2006', streams: '430M', image: getArtistAvatar('callalily', 'Callalily', 'Group') },
-    { title: 'Hindi Tayo Pwede', artist: 'The Juans', genre: 'Mindanao · Pop Rock', tagline: 'Acoustic-rock hugot favorites filling Koronadal, Kidapawan, and Davao.', year: '2019', streams: '280M', image: getArtistAvatar('the-juans', 'The Juans', 'Group') },
-    { title: 'High Grade', artist: 'Flow G', genre: 'Davao / GenSan · Hip-Hop', tagline: 'Heavyweight Pinoy rap headliner shaking Mindanao hip-hop concerts.', year: '2022', streams: '310M', image: getArtistAvatar('flow-g', 'Flow G', 'Solo') },
-    { title: 'GENTO', artist: 'SB19', genre: 'Davao / CDO · P-Pop', tagline: 'Global P-Pop trailblazers delivering world-class Mindanao concert stops.', year: '2023', streams: '215M', image: getArtistAvatar('sb19', 'SB19', 'Group') },
-    { title: 'Sining', artist: 'Dionela', genre: 'Mindanao · Modern R&B', tagline: 'Chart-shattering R&B wordsmith captivating southern listeners live.', year: '2024', streams: '290M', image: getArtistAvatar('dionela', 'Dionela', 'Solo') }
+    { rankNumber: 16, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Moonstar88', genre: 'Mindanao · #16', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #16.', image: '/assets/aistudio/16_50d925c1.png' },
+    { rankNumber: 17, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'juan karlos', genre: 'Mindanao · #17', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #17.', image: '/assets/aistudio/17_7161415c.png' },
+    { rankNumber: 18, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'ALLMO$T', genre: 'Mindanao · #18', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #18.', image: '/assets/aistudio/18_eb851830.png' },
+    { rankNumber: 19, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Carmelle', genre: 'Mindanao · #19', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #19.', image: '/assets/aistudio/19_e7b616bd.png' },
+    { rankNumber: 20, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Earl Agustin', genre: 'Mindanao · #20', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #20.', image: '/assets/aistudio/20_8aa0c895.png' },
+    { rankNumber: 21, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'HEY JUNE!', genre: 'Mindanao · #21', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #21.', image: '/assets/aistudio/21_3363f35b.png' },
+    { rankNumber: 22, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Missing Filemon', genre: 'Mindanao · #22', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #22.', image: '/assets/aistudio/22_b1b2aa10.png' }
   ]
 };
 
@@ -500,6 +490,7 @@ const PRELOAD_REGIONAL_TABS: readonly RegionalTabId[] = [
   'North Luzon',
   'South Luzon',
   'Visayas',
+  'Mindanao',
 ];
 
 function getVisibleRegionalCardsForRegion(

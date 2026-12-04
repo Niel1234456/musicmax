@@ -95,14 +95,13 @@
   --rx:0deg;--ry:0deg;--lift:0cqw;--sc:1;--sx:50%;--sy:50%;--tx:0cqw;
   transition:transform 1s cubic-bezier(.22,1,.36,1),box-shadow .45s,filter .45s}
 .card>img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.10);user-select:none;-webkit-user-drag:none}
-.easy{left:6.5%;--i:0}.normal{left:28.5%;--i:1}.medium{left:50.5%;--i:2}.hard{left:72.5%;--i:3}
+.easy{left:16.75%;--i:0}.normal{left:39.25%;--i:1}.medium{left:61.75%;--i:2}
 .card,.card:hover,.stage .card,.stage.open .card,.stage.open .card:hover{
   transform:perspective(70cqw) translate(var(--tx),var(--lift)) rotate(var(--r)) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--sc))}
 .stage:not(.open) .card{pointer-events:none;--lift:26cqw;--r:0deg;--sc:.95}
-.stage.open .easy{--r:-9deg;--lift:-2.2cqw;--tx:-.8cqw}
-.stage.open .normal{--r:-3deg;--lift:-4.2cqw}
-.stage.open .medium{--r:3deg;--lift:-4.2cqw}
-.stage.open .hard{--r:9deg;--lift:-2.2cqw;--tx:.8cqw}
+.stage.open .easy{--r:-7deg;--lift:-2.4cqw;--tx:-.6cqw}
+.stage.open .normal{--r:0deg;--lift:-4.6cqw}
+.stage.open .medium{--r:7deg;--lift:-2.4cqw;--tx:.6cqw}
 .stage.anim.open .card{transition-delay:calc(.55s + var(--i)*.11s)}
 .stage.anim:not(.open) .card{transition-delay:calc(var(--i)*.05s)}
 .card.live,.card.live:hover{transition:transform .12s ease-out,box-shadow .45s,filter .45s;transition-delay:0s}

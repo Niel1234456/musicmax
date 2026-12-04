@@ -1,7 +1,6 @@
 import card1Img from '../assets/images/public/1.webp';
 import card2Img from '../assets/images/public/2.webp';
 import card3Img from '../assets/images/public/3.webp';
-import card4Img from '../assets/images/public/4.webp';
 
 export interface CiaoCardData {
   className: string;
@@ -52,17 +51,6 @@ export const CIAO_CARDS: CiaoCardData[] = [
     shortDateLabel: 'Dec 7',
     fullDateLabel: 'December 7, 2026',
     unlockDate: { year: 2026, month: 12, day: 7 },
-  },
-  {
-    className: 'hard',
-    aspectRatio: '640 / 785',
-    src: card4Img,
-    alt: 'Week 4',
-    weekNumber: 4,
-    weekLabel: 'Week 4',
-    shortDateLabel: 'Dec 13',
-    fullDateLabel: 'December 13, 2026',
-    unlockDate: { year: 2026, month: 12, day: 13 },
   },
 ];
 
