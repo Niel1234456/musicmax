@@ -192,6 +192,11 @@ const REGIONAL_INDIE_CARDS_MAP: Record<RegionalTabId, OpmCardItem[]> = {
     { rankNumber: 25, isPosterCard: true, title: 'Regional & Indie Standouts: Visayas', artist: 'Kurt Fick', genre: 'Visayas · #25', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Visayas #25.', image: '/assets/aistudio/25_ab0a0360.png' }
   ],
   Mindanao: [
+    { rankNumber: 1, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Skusta Clee', genre: 'Mindanao · #1', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #1.', image: '/assets/aistudio/1_1bc4584a.png' },
+    { rankNumber: 2, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'IV of Spades', genre: 'Mindanao · #2', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #2.', image: '/assets/aistudio/2_142e7930.png' },
+    { rankNumber: 3, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'I Belong to the Zoo', genre: 'Mindanao · #3', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #3.', image: '/assets/aistudio/3_94aae707.png' },
+    { rankNumber: 4, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'BGYO', genre: 'Mindanao · #4', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #4.', image: '/assets/aistudio/4_097672b0.png' },
+    { rankNumber: 5, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Rob Deniel', genre: 'Mindanao · #5', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #5.', image: '/assets/aistudio/5_52815e62.png' },
     { rankNumber: 6, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Silent Sanctuary', genre: 'Mindanao · #6', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #6.', image: '/assets/aistudio/6_42a3fb70.png' },
     { rankNumber: 7, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Zild Benitez', genre: 'Mindanao · #7', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #7.', image: '/assets/aistudio/7_b6a8f0f0.png' },
     { rankNumber: 8, isPosterCard: true, title: 'Regional & Indie Standouts: Mindanao', artist: 'Illest Morena', genre: 'Mindanao · #8', tagline: 'OPM Encore 2026 — Regional & Indie Standouts: Mindanao #8.', image: '/assets/aistudio/8_aaa907c0.png' },
